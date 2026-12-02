@@ -39,6 +39,8 @@ if (tarball !== undefined) {
   assert.ok(fs.statSync(tarball).isFile(), 'Supplied tarball must be a file');
 }
 
+// Only this runner selects the archive. Child checks receive its absolute path when needed.
+delete process.env.GO_STRINGS_TARBALL;
 const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'go-strings-verify-'));
 
 function npm(args, cwd = root) {

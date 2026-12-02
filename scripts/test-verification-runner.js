@@ -42,7 +42,7 @@ function run(options = {}) {
         assert.equal(executable, process.execPath);
         const command = args.slice(1);
 
-        commands.push({ args: command, cwd: config.cwd });
+        commands.push({ args: command, cwd: config.cwd, env: config.env });
         if (command[0] === 'run' && command[1] === options.failStep) throw failure;
         if (command[0] === 'run' && command[1] === 'pack:package') {
           packed = path.join(command.at(-1), 'go-strings-0.0.1.tgz');
@@ -149,6 +149,19 @@ test('the shared --tarball option routes both verification modes to the exact su
       );
     }
   }
+});
+
+test('the environment selector stays in the verifier and the exact archive is passed explicitly', () => {
+  const result = run({ supplied: true, args: ['--all'] });
+
+  assert.ifError(result.error);
+  for (const command of result.commands) {
+    assert.equal(Object.hasOwn(command.env, 'GO_STRINGS_TARBALL'), false, command.args.join(' '));
+    assert.equal(command.env.npm_execpath, 'test-npm-cli');
+  }
+
+  assert.equal(result.commands.find(({ args }) => args[1] === 'test:package').args.at(-1), result.selected);
+  assert.equal(result.commands.find(({ args }) => args[0] === 'install').args.at(-1), result.selected);
 });
 
 test('ambiguous or malformed --tarball selections fail before verification', () => {
