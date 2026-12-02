@@ -1,24 +1,77 @@
 {
-    "name": "go-strings",
-    "description": "String utilities",
-    "author": "Michael Ko",
-    "email": "koyote130708@gmail.com",
-    "version": "0.0.1",
-    "license": "GNU LGPLv3",
-    "keywords": ["string", "utilities"],
-    "main": "index.js",
-    "scripts": {
-        "test": "mocha -u tdd test/StringsTest.js",
-		"test-coverage": "nyc --reporter=html mocha -u tdd test/StringsTest.js",
-        "doc": "documentation build src/Strings.js -f md -o README.md",
-        "doc-html": "documentation build src/Strings.js -f html -o docs"
-    },
-    "dependencies": {
-    },
-    "devDependencies": {
-        "chai": "^3.5.0",
-        "mocha": "^3.1.2",
-        "documentation": "^13.2.5"
-    },
-    "engine": "node >= 0.10"
+  "name": "go-strings",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Search and edit strings, measure their length and convert their case.",
+  "license": "MIT",
+  "author": {
+    "name": "fishgoldworks",
+    "url": "https://github.com/fishgoldworks"
+  },
+  "keywords": [
+    "string",
+    "utilities",
+    "case conversion",
+    "camel case",
+    "snake case",
+    "kebab case",
+    "unicode"
+  ],
+  "homepage": "https://github.com/fishgoldworks/go-strings",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/fishgoldworks/go-strings.git"
+  },
+  "type": "commonjs",
+  "engines": {
+    "node": ">=22.16.0"
+  },
+  "main": "index.js",
+  "types": "index.d.ts",
+  "scripts": {
+    "build": "node scripts/build.js",
+    "docs": "node scripts/docs.js",
+    "pack:package": "npm run build && node scripts/pack.js",
+    "lint": "eslint . --max-warnings 0",
+    "lint:fix": "eslint . --fix --max-warnings 0",
+    "format": "node scripts/format.mjs",
+    "format:check": "prettier . --check",
+    "test": "node scripts/test.js --test-timeout=15000",
+    "test:docs": "node scripts/docs.js --check && node --test scripts/test-docs.js && node scripts/test-doc-examples.js",
+    "test:types": "node scripts/test-types.js && node --test scripts/test-types-compat-runner.js",
+    "test:build": "node --test scripts/test-build.js && node --test scripts/test-build-falsy.js && node --test scripts/test-tree-shaking-runner.js && node --test scripts/test-casing-build.js",
+    "test:tooling": "node --test scripts/test-runtime-runner.js scripts/test-browser-driver.js scripts/test-infrastructure.js scripts/test-benchmark.js test/tooling/*.test.js test/tooling/*.test.mjs",
+    "test:artifacts": "node scripts/test-artifacts.js && node --test scripts/test-browser-bundles.cjs",
+    "test:runtime": "node --test scripts/test-runtime-runner.js && node scripts/test-runtime.js",
+    "test:tree-shaking": "node scripts/test-tree-shaking.js",
+    "test:package": "node scripts/test-package.js",
+    "test:release": "node --test scripts/test-verification-runner.js scripts/test-pack.js",
+    "test:browser": "node scripts/test-browser-distribution.cjs",
+    "test:differential": "node scripts/test-differential.js",
+    "test:mutations": "node scripts/test-mutations.js",
+    "coverage": "node scripts/test.js --test-timeout=15000 --test-reporter=tap --experimental-test-coverage --test-coverage-include=\"index.js\" --test-coverage-include=\"src/**/*.js\" --test-coverage-exclude=\"src/**/temp/**\" --test-coverage-exclude=\"src/**/.tmp/**\" --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100",
+    "verify": "node scripts/verify.js",
+    "verify:all": "node scripts/verify.js --all",
+    "benchmark": "node scripts/benchmark.js",
+    "prepack": "node scripts/guard-publish.js",
+    "prepublishOnly": "node scripts/guard-publish.js"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@stylistic/eslint-plugin": "5.10.0",
+    "acorn": "8.15.0",
+    "esbuild": "0.25.12",
+    "eslint": "10.11.0",
+    "eslint-plugin-jsdoc": "63.3.3",
+    "globals": "16.5.0",
+    "playwright": "1.57.0",
+    "prettier": "3.9.6",
+    "regexpu-core": "6.2.0",
+    "typescript": "5.8.3",
+    "typescript-eslint": "8.70.1"
+  },
+  "overrides": {
+    "minimatch@<11.0.8": "11.0.8",
+    "regenerate-unicode-properties": "10.2.0"
+  }
 }

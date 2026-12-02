@@ -1,0 +1,17 @@
+{
+  "lowerCase": [["HTTPStatus"], "httpstatus"],
+  "upperCase": [["Hello world"], "HELLO WORLD"],
+  "capitalise": [["hello"], "Hello"],
+  "sentenceCase": [["HELLO WORLD"], "Hello world"],
+  "camelCase": [["HTTPStatusCode"], "httpStatusCode"],
+  "pascalCase": [["http_status"], "HttpStatus"],
+  "snakeCase": [["HTTPStatusCode"], "http_status_code"],
+  "upperSnakeCase": [["httpStatusCode"], "HTTP_STATUS_CODE"],
+  "kebabCase": [["HTTPStatusCode"], "http-status-code"],
+  "titleCase": [["customerProfile"], "Customer Profile"],
+  "titleKebabCase": [["customerProfile"], "Customer-Profile"],
+  "noCase": [["HTTPStatusCode"], "http status code"],
+  "splitWords": [["XMLHttpRequest"], ["XML", "Http", "Request"]],
+  "caseOf": [["customer_profile"], "snake"],
+  "convertCase": [["HTTPStatusCode", "kebab"], "http-status-code"]
+}

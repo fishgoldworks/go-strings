@@ -1,0 +1,80 @@
+{
+  "append": [["a", "b"], "ab"],
+  "contains": [["abc", "b"], true],
+  "count": [["aba", "a"], 2],
+  "find": [["abc", "b"], "b"],
+  "findAll": [
+    ["aba", "a"],
+    ["a", "a"]
+  ],
+  "findIndex": [["abc", "b"], 1],
+  "findLast": [["aba", "a"], "a"],
+  "findLastIndex": [["aba", "a"], 2],
+  "indexOf": [["abc", "b"], 1],
+  "insert": [["ac", 1, "b"], "abc"],
+  "lastIndexOf": [["aba", "a"], 2],
+  "remove": [["aba", "a"], "ba"],
+  "removeAll": [["aba", "a"], "b"],
+  "removeLast": [["aba", "a"], "ab"],
+  "removePrefix": [["draft-report", "draft-"], "report"],
+  "removeRange": [["abc", 1, 2], "ac"],
+  "removeSuffix": [["report.csv", ".csv"], "report"],
+  "replace": [["aba", "a", "X"], "Xba"],
+  "replaceAll": [["aba", "a", "X"], "XbX"],
+  "replaceLast": [["aba", "a", "X"], "abX"],
+  "replaceRange": [["Hello @Mic!", 6, 10, "@Michael"], "Hello @Michael!"],
+  "search": [
+    ["abc", "b"],
+    {
+      "index": 1,
+      "value": "b"
+    }
+  ],
+  "searchAll": [
+    ["aba", "a"],
+    [
+      {
+        "index": 0,
+        "value": "a"
+      },
+      {
+        "index": 2,
+        "value": "a"
+      }
+    ]
+  ],
+  "searchLast": [
+    ["aba", "a"],
+    {
+      "index": 2,
+      "value": "a"
+    }
+  ],
+  "splitLast": [
+    ["report.final.pdf", "."],
+    ["report.final", "pdf"]
+  ],
+  "splitOnce": [
+    ["token=a=b=c", "="],
+    ["token", "a=b=c"]
+  ],
+  "truncate": [["abcd", 2], "ab"],
+  "escapeRegExp": [["a-z"], "\\x61\\x2dz"],
+  "countGraphemes": [["👩🏽‍💻"], 1],
+  "replaceMany": [
+    [
+      "draft final",
+      [
+        {
+          "target": "draft",
+          "replacement": "final"
+        },
+        {
+          "target": "final",
+          "replacement": "published"
+        }
+      ]
+    ],
+    "final published"
+  ]
+}

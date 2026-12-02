@@ -1,0 +1,135 @@
+name: Verify
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: ['22.16.0', '24']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run verify
+      - name: Check generated documentation
+        run: node -e "const {execFileSync}=require('node:child_process');const changes=execFileSync('git',['status','--porcelain','--untracked-files=all','--','README.md','docs/API.md'],{encoding:'utf8'});if(changes){console.error(changes);process.exit(1)}"
+  integrations:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      sha256: ${{ steps.archive.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Build and pack one consumer candidate
+        run: npm run pack:package
+      - id: archive
+        name: Record the candidate digest
+        run: node scripts/check-ci-candidate.js
+      - name: Install required browser engines
+        run: npx playwright install --with-deps chromium firefox webkit
+      - name: Select the runner's Chromium-family browser
+        run: echo "CHROMIUM_PATH=$(command -v google-chrome || command -v chromium)" >> "$GITHUB_ENV"
+      - name: Verify the packed candidate
+        env:
+          GO_STRINGS_TARBALL: ${{ steps.archive.outputs.archive }}
+        run: npm run verify:all
+      - name: Confirm verified archive digest
+        env:
+          EXPECTED_CANDIDATE_SHA256: ${{ steps.archive.outputs.sha256 }}
+        run: node scripts/check-ci-candidate.js "$EXPECTED_CANDIDATE_SHA256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: consumer-package
+          path: ${{ steps.archive.outputs.archive }}
+          if-no-files-found: error
+  consumers:
+    needs: integrations
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { node: '8.0.0', esm: '' }
+          - { node: '8.17.0', esm: '' }
+          - { node: '10.0.0', esm: '' }
+          - { node: '12.0.0', esm: '' }
+          - { node: '12.17.0', esm: '--esm' }
+          - { node: '13.0.0', esm: '' }
+          - { node: '13.7.0', esm: '--esm' }
+          - { node: '14.0.0', esm: '--esm' }
+          - { node: '16.0.0', esm: '--esm' }
+          - { node: '24', esm: '--esm' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: consumer-package
+          path: artifacts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Save consumer runtime path
+        run: echo "CONSUMER_NODE=$(command -v node)" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - id: archive
+        name: Check the producer archive digest
+        env:
+          EXPECTED_CANDIDATE_SHA256: ${{ needs.integrations.outputs.sha256 }}
+        run: node scripts/check-ci-candidate.js "$EXPECTED_CANDIDATE_SHA256"
+      - name: Test the same installed tarball on the selected runtime
+        env:
+          CANDIDATE_TARBALL: ${{ steps.archive.outputs.archive }}
+        run: npm run test:runtime -- --node "$CONSUMER_NODE" ${{ matrix.esm }} --tarball "$CANDIDATE_TARBALL"
+  typescript:
+    needs: integrations
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        typescript: ['4.8.4', '5.8.3']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: consumer-package
+          path: artifacts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - id: archive
+        name: Check the producer archive digest
+        env:
+          EXPECTED_CANDIDATE_SHA256: ${{ needs.integrations.outputs.sha256 }}
+        run: node scripts/check-ci-candidate.js "$EXPECTED_CANDIDATE_SHA256"
+      - name: Install the verified consumer candidate
+        env:
+          CANDIDATE_TARBALL: ${{ steps.archive.outputs.archive }}
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/consumer"
+          npm install --prefix "$RUNNER_TEMP/consumer" --offline --ignore-scripts --no-audit --no-fund --package-lock=false "./$CANDIDATE_TARBALL"
+      - name: Install the selected compiler outside the checkout
+        run: npm install --prefix "${{ runner.temp }}/compiler" --ignore-scripts --no-save --package-lock=false typescript@${{ matrix.typescript }}
+      - name: Check the installed package with shared contracts
+        run: node scripts/test-types-compat.js --compiler "${{ runner.temp }}/compiler/node_modules/typescript/lib/tsc.js" --package "${{ runner.temp }}/consumer/node_modules/go-strings"
