@@ -2157,7 +2157,7 @@ Preservation happens after boundary selection and any normalisation. Camel conve
 
 ### Locales and Unicode
 
-Without a locale, use JavaScript's ordinary Unicode casing, independent of the host's language setting. An explicit locale is canonicalised through `Intl.getCanonicalLocales`; empty/sparse locale arrays are rejected. Locale and fragment-array lengths are read once and must be valid non-negative integer array lengths; malformed proxy lengths are rejected without coercion. Case mapping uses the first locale in a nonempty array, following native string-casing behaviour, not a language-negotiation fallback list.
+Without a locale, use JavaScript's ordinary Unicode casing, independent of the host's language setting. With an explicit locale, the function calls `Intl.getCanonicalLocales` and throws `TypeError` if that method is unavailable. Empty and sparse locale arrays are rejected. Locale and fragment-array lengths are read once and must be valid non-negative integer array lengths. Malformed proxy lengths are rejected without coercion. Case mapping uses the first locale in a nonempty array and follows native string-casing behaviour.
 
 Case mapping can expand characters and is not reversible. Words include Unicode letters/numbers with combining marks and join controls. No natural-language dictionary segmentation, full grapheme editing, transliteration, or automatic locale inference is attempted.
 

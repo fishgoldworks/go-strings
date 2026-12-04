@@ -63,7 +63,14 @@ function locales(value) {
     result.push(item);
   }
 
-  return Intl.getCanonicalLocales(result);
+  const intl = typeof Intl === 'undefined' ? undefined : Intl;
+  const canonicalize = intl == null ? undefined : intl.getCanonicalLocales;
+
+  if (typeof canonicalize !== 'function') {
+    throw new TypeError('Explicit locale options require Intl.getCanonicalLocales in this runtime.');
+  }
+
+  return apply(canonicalize, intl, [result]);
 }
 
 /** Validate configuration, including empty-input calls, without mutating it.

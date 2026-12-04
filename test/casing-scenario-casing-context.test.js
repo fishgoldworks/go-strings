@@ -141,7 +141,8 @@ test('default scalar casing remains usable without Intl or locale casing methods
       '-e',
       String.raw`
     const assert = require('node:assert/strict');
-    globalThis.Intl = undefined;
+    delete globalThis.Intl;
+    assert.equal('Intl' in globalThis, false);
     String.prototype.toLocaleLowerCase = undefined;
     String.prototype.toLocaleUpperCase = undefined;
     const api = require('./index.js');
@@ -152,7 +153,16 @@ test('default scalar casing remains usable without Intl or locale casing methods
       assert.equal(api.sentenceCase('  ΟΣ', options), '  Ος');
     }
     // Explicit locale is deliberately not silently replaced by default casing.
-    assert.throws(() => api.upperCase('i', { locale: 'tr' }), TypeError);
+    function assertMissingCanonicalizer() {
+      assert.throws(() => api.upperCase('i', { locale: 'tr' }), {
+        name: 'TypeError', message: /Intl\.getCanonicalLocales/
+      });
+    }
+    assertMissingCanonicalizer();
+    for (const intl of [undefined, null]) {
+      globalThis.Intl = intl;
+      assertMissingCanonicalizer();
+    }
     console.log('default-casing-without-intl: passed');
   `
     ],
@@ -163,4 +173,55 @@ test('default scalar casing remains usable without Intl or locale casing methods
   assert.equal(child.signal, null);
   assert.equal(child.status, 0, child.stdout + child.stderr);
   assert.match(child.stdout, /^default-casing-without-intl: passed$/m);
+});
+
+test('explicit locale uses the live canonicalizer with its receiver and preserves errors', () => {
+  const descriptor = Object.getOwnPropertyDescriptor(Intl, 'getCanonicalLocales');
+  const failure = new RangeError('canonicalizer failure');
+  let reads = 0;
+
+  try {
+    delete Intl.getCanonicalLocales;
+
+    assert.equal(api.lowerCase('I'), 'i');
+    assert.equal(api.countGraphemes('e\u0301'), 1);
+    assert.throws(() => api.lowerCase('I', { locale: 'tr' }), {
+      name: 'TypeError',
+      message: /Intl\.getCanonicalLocales/
+    });
+
+    Object.defineProperty(Intl, 'getCanonicalLocales', {
+      configurable: true,
+      get() {
+        reads++;
+
+        return function (requested) {
+          assert.equal(this, Intl);
+          assert.deepEqual(requested, ['TR']);
+
+          return descriptor.value.call(this, requested);
+        };
+      }
+    });
+
+    assert.equal(api.lowerCase('I', { locale: undefined }), 'i');
+    assert.equal(reads, 0);
+    assert.equal(api.lowerCase('I', { locale: 'TR' }), 'ı');
+    assert.equal(reads, 1);
+
+    Object.defineProperty(Intl, 'getCanonicalLocales', {
+      value() {
+        throw failure;
+      }
+    });
+
+    assert.throws(
+      () => api.lowerCase('I', { locale: 'tr' }),
+      (error) => error === failure
+    );
+  } finally {
+    Object.defineProperty(Intl, 'getCanonicalLocales', descriptor);
+  }
+
+  assert.throws(() => api.lowerCase('I', { locale: 'not_a_locale' }), RangeError);
 });
