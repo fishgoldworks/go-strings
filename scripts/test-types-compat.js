@@ -11,6 +11,7 @@ const settings = {
   package: 'package',
   groups: [
     ['contracts', ['consumer.cts'], 'ES2020'],
+    ['node16', ['consumer.cts', 'consumer.mts'], 'ES2020', 'Node16'],
     ['nodenext', ['consumer.mts'], 'ES2020', 'NodeNext'],
     ['bundler', ['consumer.mts'], 'ES2020', 'Bundler']
   ],
@@ -54,7 +55,7 @@ function check({
     let rejected = 0;
 
     for (const [group, names, lib, mode] of settings.groups) {
-      if (mode === 'NodeNext' && !atLeast(4, 7)) continue;
+      if ((mode === 'Node16' || mode === 'NodeNext') && !atLeast(4, 7)) continue;
       if (mode === 'Bundler' && !atLeast(5, 0)) continue;
       const folder = path.join(temporary, group);
 
@@ -65,9 +66,8 @@ function check({
       for (const name of names) {
         let source = fs.readFileSync(path.join(root, 'test/types', name), 'utf8');
 
-        // Exercise every subpath with the selected compiler. NodeNext must use
-        // the named ESM declarations; legacy CommonJS resolution needs physical
-        // declaration fallbacks without a typesVersions map shadowing ESM.
+        // Exercise every subpath with the selected compiler. ESM fixtures use
+        // named exports; CommonJS fixtures use the import-equals declaration.
         {
           source +=
             '\ntype Same<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;\n';
@@ -81,7 +81,7 @@ function check({
             ].entries()) {
               const id = `subpath${index}_${aliasIndex}`;
 
-              source += mode
+              source += name.endsWith('.mts')
                 ? `import { ${exported} as ${id} } from 'go-strings/${alias}';\n`
                 : `import ${id} = require('go-strings/${alias}');\n`;
               source += `type check_${id} = Assert<Same<typeof ${id}, typeof S.${exported}>>;\n`;
