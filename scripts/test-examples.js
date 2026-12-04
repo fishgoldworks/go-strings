@@ -12,7 +12,6 @@ function collect(directory) {
   const examples = [];
   const documents = ['README.md', 'docs/API.md'];
 
-  if (fs.existsSync(path.join(directory, 'MIGRATION.md'))) documents.push('MIGRATION.md');
   for (const file of documents) {
     const text = fs.readFileSync(path.join(directory, file), 'utf8');
 

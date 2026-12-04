@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { consumerEngines, root } = require('./package-layout');
+const { consumerEngines } = require('./package-layout');
 const documents = ['README.md', 'docs/API.md'];
 const slug = (title) =>
   title
@@ -29,6 +29,12 @@ function headings(text) {
       fence = marker[1];
 
       return [];
+    }
+
+    const namedAnchor = /^ {0,3}(?:\|\s*)?<a name="([a-z0-9_-]+)"><\/a>/.exec(line);
+
+    if (namedAnchor) {
+      return [{ level: 0, title: '', anchor: namedAnchor[1] }];
     }
 
     const match = /^(#{1,6}) (.+)$/.exec(line);
@@ -72,26 +78,40 @@ function entries(reference) {
 }
 
 function summary(reference, api) {
-  const all = entries(reference),
-    links = headings(reference),
+  const all = entries(reference)
+    .map((entry) => ({ ...entry, name: entry.title.split('(')[0] }))
+    .filter(({ name }) => Object.hasOwn(api, name));
+  const callableCategories = new Set(
+    all.filter(({ name }) => typeof api[name] === 'function').map(({ category }) => category)
+  );
+  const links = headings(reference),
     table = [],
+    memberRows = [],
     q = String.fromCharCode(96);
   const used = new Set();
   let category;
 
-  for (const entry of all) {
-    const name = entry.title.split('(')[0];
+  function appendMemberTable() {
+    if (memberRows.length) {
+      table.push('', '**Members**', '', '| Member | Description | Example |', '| --- | --- | --- |', ...memberRows);
+      memberRows.length = 0;
+    }
+  }
 
-    if (!Object.hasOwn(api, name)) continue;
+  for (const entry of all) {
+    const { name } = entry;
+    const hasReturns = callableCategories.has(entry.category);
+
     assert.ok(!used.has(name), 'Duplicate public API: ' + name);
     used.add(name);
     if (entry.category !== category) {
+      appendMemberTable();
       category = entry.category;
       table.push(
         (table.length ? '\n' : '') + '### ' + category,
         '',
-        '| API | Description | Returns |',
-        '| --- | --- | --- |'
+        hasReturns ? '| API | Description | Returns |' : '| API | Description |',
+        hasReturns ? '| --- | --- | --- |' : '| --- | --- |'
       );
     }
 
@@ -109,10 +129,19 @@ function summary(reference, api) {
       assert.match(entry.body, /\*\*Value:\*\*/, 'Document constant value: ' + name);
       const rows = new Map();
 
-      for (const [, member, literal] of entry.body.matchAll(/^\|\s*`([^`]+)`\s*\|\s*`([^`]+)`\s*\|/gm)) {
+      const memberRow = /^\|\s*(?:<a name="([a-z0-9_-]+)"><\/a>\s*)?`([^`]+)`\s*\|\s*`([^`]+)`\s*\|([^\n]*)$/gm;
+
+      for (const [, anchor, member, literal, details] of entry.body.matchAll(memberRow)) {
         if (!member.startsWith(name + '.')) continue;
         assert.ok(!rows.has(member), 'Duplicate constant member: ' + member);
+        assert.ok(anchor, 'Document constant member anchor: ' + member);
+        const cells = details.split(/(?<!\\)\|/).map((cell) => cell.trim());
+        const [description, example] = cells;
+
+        assert.ok(description, 'Document constant member description: ' + member);
+        assert.ok(example && cells.length === 3 && cells[2] === '', 'Document constant member example: ' + member);
         rows.set(member, literal);
+        memberRows.push('| ' + q + member + q + ' | ' + description + ' | ' + example + ' |');
       }
 
       for (const [key, value] of Object.entries(api[name])) {
@@ -136,12 +165,13 @@ function summary(reference, api) {
     );
     const anchor = links.find((h) => h.title.replace(/\x60/g, '') === entry.title).anchor;
 
-    table.push(
-      '| [' + q + entry.title + q + '](docs/API.md#' + anchor + ') | ' + escape(entry.purpose) + ' | ' + result + ' |'
-    );
+    const row = '| [' + q + entry.title + q + '](docs/API.md#' + anchor + ') | ' + escape(entry.purpose) + ' |';
+
+    table.push(hasReturns ? row + ' ' + result + ' |' : row);
   }
 
   for (const name of Object.keys(api)) assert.ok(used.has(name), 'Document public API: ' + name);
+  appendMemberTable();
 
   return table.join('\n');
 }
@@ -201,10 +231,9 @@ function browserExample(text, metadata) {
 }
 
 function validateLinks(directory, outputs = {}) {
-  const shippedGuides = ['MIGRATION.md', 'CHANGELOG.md'].filter((file) => fs.existsSync(path.join(directory, file)));
-  const sourceCheckout = path.resolve(directory) === root;
+  const files = fs.existsSync(path.join(directory, 'CHANGELOG.md')) ? [...documents, 'CHANGELOG.md'] : documents;
 
-  for (const file of [...documents, ...shippedGuides]) {
+  for (const file of files) {
     const text = outputs[file] ?? fs.readFileSync(path.join(directory, file), 'utf8');
 
     if (file === 'README.md' && text.includes('<!-- browser-example -->'))
@@ -214,12 +243,7 @@ function validateLinks(directory, outputs = {}) {
       const [relative, fragment] = target.split('#');
       const full = path.resolve(directory, path.dirname(file), relative || path.basename(file));
       const resolved = path.relative(directory, full).replace(/\\/g, '/');
-      // The source checkout generates this target during build. Installed checks require the actual file.
-      const generated =
-        outputs[resolved] ??
-        (sourceCheckout && resolved === 'THIRD-PARTY-NOTICES.md'
-          ? require('./compile-casing-runtime').notices()
-          : undefined);
+      const generated = outputs[resolved];
 
       assert.ok(
         generated !== undefined || fs.existsSync(full),
@@ -228,9 +252,10 @@ function validateLinks(directory, outputs = {}) {
       if (fragment) {
         const destination = generated ?? fs.readFileSync(full, 'utf8');
 
-        assert.ok(
-          headings(destination).some((h) => h.anchor === fragment),
-          'Missing documentation heading: ' + target
+        assert.equal(
+          headings(destination).filter((h) => h.anchor === fragment).length,
+          1,
+          'Missing or ambiguous documentation anchor: ' + target
         );
       }
     }

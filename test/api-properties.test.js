@@ -8,12 +8,14 @@ function random(seed) {
   return (max) => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
 
-    return seed % max;
+    return Math.floor((seed / 0x100000000) * max);
   };
 }
 
 test('2,000 generated range replacements match independent slice reconstruction', (t) => {
   const rand = random(0x15999abc);
+  const replacements = ['!', '', '$&', '👩🏽‍💻'];
+  const testedReplacements = new Set();
 
   for (let i = 0; i < 2000; i++) {
     const str = '0123456789😀abc '.repeat(rand(8));
@@ -21,13 +23,15 @@ test('2,000 generated range replacements match independent slice reconstruction'
     const b = rand(str.length + 20) - 10;
     const start = Math.min(a, b),
       end = Math.max(a, b);
-    const replacement = ['!', '', '$&', '👩🏽‍💻'][rand(4)];
+    const replacement = replacements[rand(replacements.length)];
     const from = Math.max(0, Math.min(start, str.length));
     const to = Math.max(0, Math.min(end, str.length));
 
     assert.equal(S.replaceRange(str, start, end, replacement), str.slice(0, from) + replacement + str.slice(to));
+    testedReplacements.add(replacement);
   }
 
+  assert.deepEqual(testedReplacements, new Set(replacements), 'Every replacement must reach the slice oracle');
   t.diagnostic('2000 native-slice range-reference comparisons');
 });
 

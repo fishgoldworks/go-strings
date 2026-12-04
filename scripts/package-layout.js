@@ -5,15 +5,7 @@ const metadata = require('../package.json');
 const root = path.resolve(__dirname, '..');
 const packageRoot = path.join(root, 'package');
 const consumerEngines = { node: '>=8.0.0' };
-const consumerFiles = [
-  'index.js',
-  'index.d.ts',
-  'README.md',
-  'docs/API.md',
-  'CHANGELOG.md',
-  'MIGRATION.md',
-  'LICENSE.md'
-];
+const consumerFiles = ['index.js', 'index.d.ts', 'README.md', 'docs/API.md', 'CHANGELOG.md', 'LICENSE.md'];
 
 function consumerManifest(names = Object.keys(require('../index.js'))) {
   const result = {};
@@ -54,7 +46,6 @@ function consumerManifest(names = Object.keys(require('../index.js'))) {
       'README.md',
       'docs/API.md',
       'CHANGELOG.md',
-      'MIGRATION.md',
       'LICENSE.md'
     ]
   });

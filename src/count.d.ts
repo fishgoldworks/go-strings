@@ -17,7 +17,7 @@
  * @throws {RangeError} If a supplied position is not a finite safe integer. Also thrown for an
  * invalid numeric target-array length.
  * @example
- * strings.count('one two one', 'one');   // => 2
+ * strings.count('cat dog cat', 'cat');   // => 2
  * @see
  * https://github.com/fishgoldworks/go-strings/blob/master/docs/API.md#countstr-targets-fromindex
  */

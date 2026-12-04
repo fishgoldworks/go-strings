@@ -158,7 +158,14 @@ function expectedFiles() {
     files.set(name + '.d.ts', `import fn = require('./src/${name}');\nexport = fn;\n`);
   }
 
-  files.set('THIRD-PARTY-NOTICES.md', compile.notices());
+  const notices = compile.notices().replace(/\r\n/g, '\n');
+
+  assert.equal(
+    fs.readFileSync(path.join(root, 'THIRD-PARTY-NOTICES.md'), 'utf8').replace(/\r\n/g, '\n'),
+    notices,
+    'Update THIRD-PARTY-NOTICES.md from the pinned Unicode fallback tooling notices.'
+  );
+  files.set('THIRD-PARTY-NOTICES.md', notices);
   files.set('package.json', JSON.stringify(consumerManifest(names), null, 2) + '\n');
   for (const [file, content] of require('./build-browser.cjs').generateBrowserBundles(root, files))
     files.set(file, content);

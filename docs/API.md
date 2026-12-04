@@ -10,7 +10,7 @@ Full API documentation for version [1.0.0](../CHANGELOG.md).
 
 Search/edit inputs accept primitive strings or genuine boxed `String` values. Casing inputs require primitive strings; word operations also accept dense string-fragment arrays. Returned text is a primitive string. Positions use UTF-16 code units. Imports in each example make it usable on its own.
 
-Types such as [`StringInput`](#stringinput), [`Match`](#match) and [`ReplacementOptions`](#replacementoptions) are defined under [TypeScript](#typescript). Shared matching and callback rules follow the individual entries under [Behaviour](#behaviour).
+Types such as [`StringInput`](#stringinput), [`Match`](#match) and [`ReplacementOptions`](#replacementoptions) are defined under [TypeScript](#typescript). For rules shared by multiple functions, see [Behaviour](#behaviour) and [Options and boundary rules](#options-and-boundary-rules).
 
 ## Contents
 
@@ -19,18 +19,18 @@ Types such as [`StringInput`](#stringinput), [`Match`](#match) and [`Replacement
 - [Replacing text](#replacing-text)
 - [Splitting text](#splitting-text)
 - [Truncating and escaping text](#truncating-and-escaping-text)
-- [Behaviour](#behaviour)
-- [TypeScript](#typescript)
 - [Case conversion and word splitting](#case-conversion-and-word-splitting)
 - [Constants](#constants)
+- [Behaviour](#behaviour)
 - [Options and boundary rules](#options-and-boundary-rules)
-- [Legacy source hints](#legacy-source-hints)
+- [Source-case strings](#source-case-strings)
 - [String fragments](#string-fragments)
 - [Composing realistic labels](#composing-realistic-labels)
 - [Casing callbacks](#casing-callbacks)
 - [Casing errors](#casing-errors)
-- [Casing TypeScript contracts](#casing-typescript-contracts)
 - [Casing performance](#casing-performance)
+- [TypeScript](#typescript)
+- [Casing TypeScript contracts](#casing-typescript-contracts)
 
 ## Searching and counting
 
@@ -179,7 +179,7 @@ Matching preserves full-input context and does not read or update the caller’s
 
 ### `searchAll(str, targets, fromIndex?)`
 
-Returns all distinct literal or regular-expression matches in position order, including different overlapping spans.
+Returns matches in position order. Each target contributes a non-overlapping scan, and matches at the same span appear once.
 
 **Parameters**
 
@@ -293,7 +293,7 @@ Matching preserves full-input context and does not read or update the caller’s
 
 ### `findAll(str, targets, fromIndex?)`
 
-Returns all distinct matched substrings in position order, including different overlapping spans.
+Returns the text of each distinct matched span in position order. Equal text at different positions is retained.
 
 **Parameters**
 
@@ -318,6 +318,7 @@ const strings = require('go-strings');
 
 strings.findAll('2 apples, 12 pears', /\d+/);  // => ['2', '12']
 strings.findAll('a-b', ['b', 'a']);            // => ['a', 'b']
+strings.findAll('cat dog cat', 'cat');         // => ['cat', 'cat']
 strings.findAll('abc', /\d/);                  // => []
 ```
 
@@ -327,7 +328,7 @@ Target arrays are validated and snapshotted before matching. Getter and proxy er
 
 Matching preserves full-input context and does not read or update the caller’s `RegExp.lastIndex` or invoke overridden matcher methods. See [Regular expressions](#regular-expressions) and [Empty targets](#empty-targets-and-unicode-regex-positions).
 
-Spans are ordered by start, then longest first; identical spans are deduplicated. See [Multi-target ordering and overlaps](#multi-target-ordering-and-overlaps).
+Each target contributes a non-overlapping scan. Spans are ordered by start, then longest first, and identical spans are deduplicated. See [Multi-target ordering and overlaps](#multi-target-ordering-and-overlaps).
 
 ---
 
@@ -443,7 +444,7 @@ Matching preserves full-input context and does not read or update the caller’s
 
 ### `count(str, targets, fromIndex?)`
 
-Counts distinct literal or regular-expression matches, including different overlapping spans.
+Counts distinct spans from a non-overlapping scan of each target.
 
 **Parameters**
 
@@ -466,7 +467,7 @@ Counts distinct literal or regular-expression matches, including different overl
 ```javascript
 const strings = require('go-strings');
 
-strings.count('one two one', 'one');   // => 2
+strings.count('cat dog cat', 'cat');   // => 2
 strings.count('aaaa', 'aa');           // => 2
 strings.count('a-b', ['a', 'b']);      // => 2
 strings.count('abc', /\d/);            // => 0
@@ -478,7 +479,7 @@ Target arrays are validated and snapshotted before matching. Getter and proxy er
 
 Matching preserves full-input context and does not read or update the caller’s `RegExp.lastIndex` or invoke overridden matcher methods. See [Regular expressions](#regular-expressions) and [Empty targets](#empty-targets-and-unicode-regex-positions).
 
-Different overlapping spans count separately, while identical spans are deduplicated. This can exceed the number of selected replacement callbacks. A single target is scanned without retaining a match list.
+Different overlapping spans from separate targets count separately. Identical spans count once. This can exceed the number of selected replacement callbacks. A single target is scanned without retaining a match list.
 
 ## Adding and removing text
 
@@ -591,7 +592,7 @@ Matching preserves full-input context and does not read or update the caller’s
 
 ### `removeAll(str, targets, fromIndex?)`
 
-Removes every matched span, combining overlapping spans so each character is removed once.
+Removes the union of matched spans from a non-overlapping scan of each target.
 
 **Parameters**
 
@@ -813,7 +814,7 @@ With `includeCaptures: true`, callbacks receive a fourth `metadata` argument; ot
 
 ### `replaceAll(str, targets, replacement, positionOrOptions?)`
 
-Replaces matches from left to right, preferring the longest match at each position and skipping overlaps.
+Replaces matches from left to right, taking the longest match found at each position and skipping later matches that overlap it.
 
 **Parameters**
 
@@ -837,15 +838,18 @@ Replaces matches from left to right, preferring the longest match at each positi
 ```javascript
 const strings = require('go-strings');
 
-strings.replaceAll('A_B_C', '_', '-');         // => 'A-B-C'
-strings.replaceAll('a-b', ['b', 'a'], 'X');    // => 'X-X'
-strings.replaceAll('abc', ['a', 'ab'], 'X');   // => 'Xc'
-strings.replaceAll('a', ['a', 'a'], 'X');      // => 'X'
+strings.replaceAll('A_B_C', '_', '-');       // => 'A-B-C'
+strings.replaceAll('a-b', ['b', 'a'], 'X');  // => 'X-X'
+strings.replaceAll('ab', /a|ab/, 'X');       // => 'Xb'
+strings.replaceAll('ab', ['a', 'ab'], 'X');  // => 'X'
+strings.replaceAll('a', ['a', 'a'], 'X');    // => 'X'
 ```
 
 **Notes**
 
 Target arrays are validated and snapshotted before matching. Getter and proxy errors propagate.
+
+Each target contributes a non-overlapping scan. Regex alternatives and quantifiers follow native JavaScript rules. See [Multi-target ordering and overlaps](#multi-target-ordering-and-overlaps).
 
 Matching preserves full-input context and does not read or update the caller’s `RegExp.lastIndex` or invoke overridden matcher methods. See [Regular expressions](#regular-expressions) and [Empty targets](#empty-targets-and-unicode-regex-positions).
 
@@ -942,7 +946,7 @@ Replacement text is literal: `$&` and `$1` are not expanded. Callbacks receive o
 
 ### `replaceMany(str, rules, positionOrOptions?)`
 
-Applies replacement rules from left to right, choosing the longest match at each position and then the earliest rule for equal spans.
+Applies replacement rules from left to right, taking the longest match found at each position and using the earliest rule for equal spans.
 
 **Parameters**
 
@@ -981,15 +985,23 @@ strings.replaceMany('abc', []);                                      // => 'abc'
 strings.replaceMany('a', [{ target: 'a' }]);                         // => throws TypeError
 ```
 
+<!-- prettier-ignore -->
+```javascript
+const { replaceMany } = require('go-strings');
+
+replaceMany('a', [{ target: 'a', replacement: undefined }]);   // => 'undefined'
+replaceMany('a', [{ target: undefined, replacement: 'b' }]);   // => throws TypeError
+```
+
 **Notes**
 
 Replacement text is literal: `$&` and `$1` are not expanded. Callbacks receive original-input coordinates with the normalised input as `this`. Values and callback results use `String(value)`. Callback, getter and conversion errors propagate; completed side effects are not rolled back. No replacement conversion or callback runs without a selected match.
 
 With `includeCaptures: true`, callbacks receive a fourth `metadata` argument; otherwise they receive exactly three arguments. See [Optional capture metadata](#optional-capture-metadata).
 
-Apply ordered `{ target, replacement }` rules simultaneously. Every target is a scalar string/regex; replacements have the same literal/callback contract as other editing functions. The array must be dense. Each rule must contain its own target and replacement fields (explicit `undefined` is allowed), with no unknown own fields. A required field removed by an earlier getter or proxy trap throws `TypeError`. All rules are validated and snapshotted before any callback executes.
+Pass a dense array of rules. Each rule must have its own `target` and `replacement` fields. The target must be a scalar string or genuine regular expression. An explicit `undefined` replacement becomes the string `'undefined'` when its match is selected. Unknown own fields and required fields removed by an earlier getter or proxy trap cause a `TypeError`. All rules are validated and snapshotted before any callback executes.
 
-Matches refer to the original input. Selection is leftmost-longest; equal spans use the earliest rule. Replacements are never scanned again, and losing rules' callbacks are not called. Duplicate empty spans insert once. `includeCaptures: true` supplies the same metadata contract described above. Callback side effects already performed are not rolled back if a later callback throws.
+Matches refer to the original input. Each rule's target is scanned independently. See [Multi-target ordering and overlaps](#multi-target-ordering-and-overlaps) for how replacement chooses among the matches found. Equal spans use the earliest rule. Replacements are never scanned again, and losing rules' callbacks are not called. Duplicate empty spans insert once. `includeCaptures: true` supplies the same metadata contract described above. Callback side effects already performed are not rolled back if a later callback throws.
 
 ## Splitting text
 
@@ -1113,37 +1125,41 @@ Shortens a string to a total length limit, including an optional suffix, without
 ```javascript
 const strings = require('go-strings');
 
-strings.truncate('Hello, World', 8);                                             // => 'Hello, W'
-strings.truncate('Hello, World', 8, true);                                       // => 'Hello,'
-strings.truncate('supercalifragilistic', 5, true);                               // => ''
-strings.truncate('Hello world', 8, { suffix: '…' });                             // => 'Hello w…'
-strings.truncate('Hello world', 8, { suffix: '…', avoidSlicingWord: true });     // => 'Hello…'
-strings.truncate('abc', 3, { suffix: '…' });                                     // => 'abc'
-strings.truncate('abcdef', 2, { suffix: '...' });                                // => '..'
-strings.truncate('abcdef', 0, { suffix: '…' });                                  // => ''
-strings.truncate('😀x', 1);                                                      // => ''
-strings.truncate('😀x', 2);                                                      // => '😀'
-strings.truncate('abcdef', 1, { suffix: '😀' });                                 // => 'a'
-strings.truncate('👩🏽‍💻 developer', 1, { unit: 'grapheme' });                  // => '👩🏽‍💻'
-strings.truncate('👩🏽‍💻 developer', 2, { unit: 'grapheme', suffix: '…' });     // => '👩🏽‍💻…'
-strings.truncate('e\u0301xy', 1, { unit: 'grapheme' });                          // => 'e\u0301'
-strings.truncate('one  two', 5, true);                                           // => 'one'
-strings.truncate('abc', 2, { unit: 'word' });                                    // => throws RangeError
+strings.truncate('Hello, World', 8);                                                 // => 'Hello, W'
+strings.truncate('Hello, World', 8, true);                                           // => 'Hello,'
+strings.truncate('supercalifragilistic', 5, true);                                   // => ''
+strings.truncate('Hello world', 8, { suffix: '…' });                                 // => 'Hello w…'
+strings.truncate('Hello world', 8, { suffix: '…', avoidSlicingWord: true });         // => 'Hello…'
+strings.truncate('abc', 3, { suffix: '…' });                                         // => 'abc'
+strings.truncate('abcdef', 2, { suffix: '...' });                                    // => '..'
+strings.truncate('abcdef', 0, { suffix: '…' });                                      // => ''
+
+const emojiText = '😀x';
+const emojiSuffix = '😀';
+const label = '👩🏽‍💻 developer';
+strings.truncate(emojiText, 1);                                                      // => ''
+strings.truncate(emojiText, 2);                                                      // => '😀'
+strings.truncate('abcdef', 1, { suffix: emojiSuffix });                              // => 'a'
+strings.truncate(label, 1, { unit: 'grapheme' });                                    // => '👩🏽‍💻'
+strings.truncate(label, 2, { unit: 'grapheme', suffix: '…' });                       // => '👩🏽‍💻…'
+strings.truncate('e\u0301xy', 1, { unit: 'grapheme' });                              // => 'e\u0301'
+strings.truncate('one  two', 5, true);                                               // => 'one'
+strings.truncate('abc', 2, { unit: 'word' });                                        // => throws RangeError
 ```
 
 <!-- prettier-ignore -->
 ```javascript
 const strings = require('go-strings');
 
-strings.truncate('cat, dog, mouse', 12, { suffix: '…', separator: ', ' });       // => 'cat, dog…'
+strings.truncate('cat, dog, mouse', 12, { suffix: '…', separator: ', ' });           // => 'cat, dog…'
 strings.truncate(
   'src/components/Button.tsx',
   20,
   { suffix: '/…', separator: '/' }
-);                                                                               // => 'src/components/…'
-strings.truncate('abcdefgh', 5, { suffix: '…', separator: ',' });                // => 'abcd…'
-strings.truncate('Hello   world', 9, { suffix: '…', avoidSlicingWord: true });   // => 'Hello…'
-strings.truncate('abc', 2, { separator: ',', avoidSlicingWord: true });          // => throws TypeError
+);                                                                                   // => 'src/components/…'
+strings.truncate('abcdefgh', 5, { suffix: '…', separator: ',' });                    // => 'abcd…'
+strings.truncate('Hello   world', 9, { suffix: '…', avoidSlicingWord: true });       // => 'Hello…'
+strings.truncate('abc', 2, { separator: ',', avoidSlicingWord: true });              // => throws TypeError
 ```
 
 **Notes**
@@ -1165,9 +1181,9 @@ With word preservation, backtrack to a whitespace boundary within the remaining 
 const strings = require('go-strings');
 
 // The leading suffix mark combines with the retained 'a'; no input is added back.
-strings.truncate('abxxxx', 3, { unit: 'grapheme', suffix: '\u0301!' });       // => 'a\u0301!'
+strings.truncate('abxxxx', 3, { unit: 'grapheme', suffix: '\u0301!' });              // => 'a\u0301!'
 // Preserve the entire cluster containing U+0600 and its following space.
-strings.truncate('\u0600  more', 2, { unit: 'grapheme', avoidSlicingWord: true }); // => '\u0600 '
+strings.truncate('\u0600  more', 2, { unit: 'grapheme', avoidSlicingWord: true });   // => '\u0600 '
 ```
 
 The optional `separator` chooses the last delimiter start at or before the content cutoff, excluding that delimiter and following text. Literal separators consider overlapping occurrences, and an empty literal matches at the cutoff. Regex separators use a non-overlapping forward scan from zero, with sticky patterns stopping at the first gap. Matching uses the original input and leaves the caller's regex state intact. A delimiter beginning at the cutoff or crossing it is eligible. If no eligible delimiter exists, the ordinary safe hard cutoff is used. Boundaries inside surrogate pairs are skipped. Grapheme mode also skips boundaries inside clusters. `separator` cannot be combined with `avoidSlicingWord: true`.
@@ -1196,13 +1212,12 @@ Escapes literal text for inclusion in a regular-expression pattern.
 ```javascript
 const strings = require('go-strings');
 
-strings.escapeRegExp('a-z');                               // => '\\x61\\x2dz'
-strings.escapeRegExp('');                                  // => ''
-const query = 'C++ (beginner)';
-const pattern = new RegExp(strings.escapeRegExp(query), 'iu');
-strings.contains('Learn C++ (beginner) today', pattern);   // => true
-strings.escapeRegExp(123);                                 // => throws TypeError
+strings.escapeRegExp('a-z');   // => '\\x61\\x2dz'
+strings.escapeRegExp('');      // => ''
+strings.escapeRegExp(123);     // => throws TypeError
 ```
+
+See [Search for literal text with a regular expression](../README.md#search-for-literal-text-with-a-regular-expression) for a complete search example.
 
 **Notes**
 
@@ -1232,9 +1247,11 @@ Counts grapheme clusters, such as joined emoji and letters with combining marks.
 ```javascript
 const strings = require('go-strings');
 
-strings.countGraphemes('👩🏽‍💻');   // => 1
+const developer = '👩🏽‍💻';
+const flags = '🇳🇿🇦🇺';
+strings.countGraphemes(developer);   // => 1
 strings.countGraphemes('e\u0301');   // => 1
-strings.countGraphemes('🇳🇿🇦🇺');  // => 2
+strings.countGraphemes(flags);       // => 2
 strings.countGraphemes('');          // => 0
 strings.countGraphemes('abc');       // => 3
 ```
@@ -1242,6 +1259,622 @@ strings.countGraphemes('abc');       // => 3
 **Notes**
 
 Uses the runtime’s Unicode segmentation rules. This is not a byte length, code-point count or terminal display width. Empty input returns `0` without requiring `Intl.Segmenter`.
+
+## Case conversion and word splitting
+
+### `lowerCase(value, options?)`
+
+Converts the complete string to lowercase without splitting words.
+
+Inputs are not mutated. Only primitive strings are accepted; values are not coerced. Omitted locale settings use locale-independent Unicode casing.
+
+**Parameters**
+
+<!-- prettier-ignore -->
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value` | `string` | — | A primitive string; no implicit coercion. |
+| `options?` | [`LocaleOptions`](#localeoptions) | `undefined` | Locale settings only; no word-boundary flags. See [option defaults](#options-and-boundary-rules). |
+
+**Returns:** `string` — The lowercase text, preserving its structure. Unicode mappings can change its length.
+
+**Errors:** `TypeError` for non-string input, invalid options or unsupported option keys. `RangeError` for malformed locale tags. Getter and proxy-trap errors propagate unchanged.
+
+**Examples**
+
+<!-- prettier-ignore -->
+```javascript
+const { lowerCase } = require('go-strings');
+
+lowerCase('HELLO, WORLD!');          // => 'hello, world!'
+lowerCase('HelloWorld');             // => 'helloworld'
+lowerCase('ÉCOLE');                  // => 'école'
+lowerCase('Iİ', { locale: 'tr' });   // => 'ıi'
+```
+
+**Notes:** Use [`noCase`](#nocasevalue-options) for word-aware lowercase output.
+
+---
+
+### `upperCase(value, options?)`
+
+Converts the complete string to uppercase without splitting words.
+
+Inputs are not mutated. Only primitive strings are accepted; values are not coerced. Omitted locale settings use locale-independent Unicode casing.
+
+**Parameters**
+
+<!-- prettier-ignore -->
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value` | `string` | — | A primitive string; no implicit coercion. |
+| `options?` | [`LocaleOptions`](#localeoptions) | `undefined` | Locale settings only; no word-boundary flags. See [option defaults](#options-and-boundary-rules). |
+
+**Returns:** `string` — The uppercase text, preserving its structure. Unicode mappings can change its length.
+
+**Errors:** `TypeError` for non-string input, invalid options or unsupported option keys. `RangeError` for malformed locale tags. Getter and proxy-trap errors propagate unchanged.
+
+**Examples**
+
+<!-- prettier-ignore -->
+```javascript
+const { upperCase } = require('go-strings');
+
+upperCase('hello, world!');                // => 'HELLO, WORLD!'
+upperCase('Straße');                       // => 'STRASSE'
+upperCase('istanbul', { locale: 'tr' });   // => 'İSTANBUL'
+```
+
+---
+
+### `capitalise(value, options?)`
+
+Uppercases the first Unicode code point. An explicit locale can also affect attached combining marks.
+
+Inputs are not mutated. Only primitive strings are accepted; values are not coerced. Omitted locale settings use locale-independent Unicode casing. Leading whitespace, punctuation and symbols are not skipped.
+
+**Parameters**
+
+<!-- prettier-ignore -->
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value` | `string` | — | A primitive string; no implicit coercion. |
+| `options?` | [`LocaleOptions`](#localeoptions) | `undefined` | Locale settings only; no word-boundary flags. See [option defaults](#options-and-boundary-rules). |
+
+**Returns:** `string` — The text after the initial uppercase mapping, or `''` for empty input.
+
+**Errors:** `TypeError` for non-string input, invalid options or unsupported option keys. `RangeError` for malformed locale tags. Getter and proxy-trap errors propagate unchanged.
+
+**Examples**
+
+<!-- prettier-ignore -->
+```javascript
+const { capitalise } = require('go-strings');
+
+const deseretText = '𐐨abc';
+capitalise('hello');                       // => 'Hello'
+capitalise('hELLO');                       // => 'HELLO'
+capitalise(' hello');                      // => ' hello'
+capitalise(deseretText);                   // => '𐐀abc'
+capitalise('istanbul', { locale: 'tr' });  // => 'İstanbul'
+capitalise('i\u0307s', { locale: 'lt' });  // => 'Is'
+```
+
+**Notes:** Lithuanian locale casing can remove an attached dot above, as shown in the last example. This operation does not lowercase the rest of the text and is not an editorial title formatter.
+
+---
+
+### `sentenceCase(value, options?)`
+
+Converts text to sentence case.
+
+By default, the full string is lowercased and its first non-whitespace code point is uppercased. Set `splitWords: true` to split identifiers and capitalise the first word. Word options with non-`undefined` values require that flag; input remains string-only and is not mutated.
+
+**Parameters**
+
+<!-- prettier-ignore -->
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value` | `string` | — | A primitive string; no implicit coercion. |
+| `options?` | [`SentenceOptions`](#sentenceoptions) | `undefined` | Text options by default. Word options require `splitWords: true`. See [option defaults](#options-and-boundary-rules). |
+
+**Returns:** `string` — The sentence-formatted text. By default, punctuation and padding stay in place and identifiers are not split.
+
+**Errors:** `TypeError` for non-string input, invalid options or unsupported option keys or word options without `splitWords: true`. `RangeError` for invalid modes or malformed locale tags. Getter and proxy-trap errors propagate unchanged.
+
+**Examples**
+
+<!-- prettier-ignore -->
+```javascript
+const { sentenceCase } = require('go-strings');
+
+sentenceCase('  hELLO WORLD');                                             // => '  Hello world'
+sentenceCase('helloWorld');                                                // => 'Helloworld'
+sentenceCase('"HELLO"');                                                   // => '"hello"'
+sentenceCase('123HELLO');                                                  // => '123hello'
+sentenceCase('customerSupportEmail', { splitWords: true });                // => 'Customer support email'
+sentenceCase('"HELLO_WORLD!"', { splitWords: true });                      // => '"Hello world!"'
+sentenceCase('"HELLO_WORLD!"', { splitWords: true, mode: 'normalize' });   // => 'Hello world'
+sentenceCase(
+  'customerHTTPStatus',
+  { splitWords: true, preserveAcronyms: true }
+);                                                                         // => 'Customer HTTP status'
+sentenceCase('version2Value', { splitWords: true, splitNumbers: true });   // => 'Version 2 value'
+```
+
+**Notes:** This keeps whole-string context-sensitive lowercase mappings but does not discover sentences, skip opening punctuation, or split identifiers.
+
+Set `splitWords: true` to use the shared word pipeline and capitalise the **first word**. Word options (`mode`, `splitCase`, `splitNumbers`, `preserveAcronyms`) require this flag; otherwise they throw rather than silently doing nothing. The input remains string-only in either mode.
+
+---
+
+### `splitWords(value, options?)`
+
+Splits text into words, preserving their spelling and order.
+
+Separators, padding, punctuation-only fragments and emoji are discarded. Internal apostrophes, attached combining marks and in-word join controls are retained. Only `splitCase` and `splitNumbers` options are accepted; inputs are not mutated.
+
+**Parameters**
+
+<!-- prettier-ignore -->
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value` | [`CaseInput`](#caseinput) | — | A primitive string or ordered, dense array of string fragments. Fragments are split using the same rules as strings. |
+| `options?` | [`SplitOptions`](#splitoptions) | `undefined` | Word-boundary flags only; no locale or source-case string. See [option defaults](#options-and-boundary-rules). |
+
+**Returns:** `string[]` — A fresh array of words, or an empty array when no words are found. Internal apostrophes are retained.
+
+**Errors:** `TypeError` for invalid input, sparse/non-string fragments, invalid options or unsupported option keys. Getter and proxy-trap errors propagate unchanged.
+
+**Examples**
+
+<!-- prettier-ignore -->
+```javascript
+const { splitWords } = require('go-strings');
+
+const mixedScript = 'e\u0301cole_𐐨Value';
+const punctuation = '😀!!!';
+splitWords('customerHTTPStatus');                                      // => ['customer', 'HTTP', 'Status']
+splitWords('XMLHttpRequest');                                          // => ['XML', 'Http', 'Request']
+splitWords("don't panic!");                                            // => ["don't", 'panic']
+splitWords(mixedScript);                                               // => ['e\u0301cole', '𐐨', 'Value']
+splitWords(['OAuth', 'Token'], { splitCase: false });                  // => ['OAuth', 'Token']
+splitWords('sha256Hash', { splitNumbers: true });                      // => ['sha', '256', 'Hash']
+splitWords('OAuth2Token', { splitCase: false, splitNumbers: true });   // => ['OAuth', '2', 'Token']
+splitWords(punctuation);                                               // => []
+splitWords([]);                                                        // => []
+```
+
+**Notes:** Discard delimiters, outer padding, punctuation-only fragments and emoji; retain **internal straight/curly apostrophes**, combining marks, and in-word join controls. No casing is applied.
+
+Only `splitCase` and `splitNumbers` are supported; there is no `mode`, locale, acronym, or source-case string here. The result does not expose internal token objects.
+
+---
+
+### `noCase(value, options?)`
+
+Converts words to lowercase and joins their boundaries with spaces.
+
+Punctuation and outer padding are preserved by default. Set `mode: 'normalize'` to discard separators before joining words. Inputs are not mutated; configuration is validated even for empty input.
+
+**Parameters**
+
+<!-- prettier-ignore -->
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value` | [`CaseInput`](#caseinput) | — | A primitive string or ordered, dense array of string fragments. Fragments are split using the same rules as strings. |
+| `options?` | [`WordOptions`](#wordoptions) or [`CaseName`](#casename) | `undefined` | Supported word options, or a [source-case string](#source-case-strings). See [option defaults](#options-and-boundary-rules). |
+
+**Returns:** `string` — The lowercase words joined with spaces, preserving punctuation and outer padding by default.
+
+**Errors:** `TypeError` for invalid input, sparse/non-string fragments, invalid options or unsupported option keys. `RangeError` for unrecognised source-case strings, invalid modes or malformed locale tags. Getter and proxy-trap errors propagate unchanged.
+
+**Examples**
+
+<!-- prettier-ignore -->
+```javascript
+const { noCase } = require('go-strings');
+
+noCase('customerSupportEmail');                          // => 'customer support email'
+noCase('HTTPStatusCode');                                // => 'http status code'
+noCase('  customer.Support!  ');                         // => '  customer.support!  '
+noCase('  customer.Support!  ', { mode: 'normalize' });  // => 'customer support'
+noCase(['OAuth', 'Token'], { splitCase: false });        // => 'oauth token'
+noCase('sha256Hash', { splitNumbers: true });            // => 'sha 256 hash'
+noCase([]);                                              // => ''
+```
+
+**Notes:** Unlike [`lowerCase`](#lowercasevalue-options), this splits joined identifiers. It accepts the same word options and source-case strings as the other word converters. It preserves punctuation and padding by default.
+
+---
+
+### `camelCase(value, options?)`
+
+Converts words to camel case, lowercasing the first word and capitalising later words.
+
+Punctuation and outer padding are preserved by default. Set `mode: 'normalize'` to discard separators before joining words. Inputs are not mutated; configuration is validated even for empty input.
+
+**Parameters**
+
+<!-- prettier-ignore -->
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value` | [`CaseInput`](#caseinput) | — | A primitive string or ordered, dense array of string fragments. Fragments are split using the same rules as strings. |
+| `options?` | [`AcronymOptions`](#acronymoptions) or [`CaseName`](#casename) | `undefined` | Supported word options, or a [source-case string](#source-case-strings). See [option defaults](#options-and-boundary-rules). |
+
+**Returns:** `string` — The camel-case text, preserving punctuation and outer padding by default. The first word is always lowercased.
+
+**Errors:** `TypeError` for invalid input, sparse/non-string fragments, invalid options or unsupported option keys. `RangeError` for unrecognised source-case strings, invalid modes or malformed locale tags. Getter and proxy-trap errors propagate unchanged.
+
+**Examples**
+
+<!-- prettier-ignore -->
+```javascript
+const { camelCase } = require('go-strings');
+
+camelCase('hello world');                                  // => 'helloWorld'
+camelCase('XMLHttpRequest');                               // => 'xmlHttpRequest'
+camelCase('getHTTPResponse');                              // => 'getHttpResponse'
+camelCase(' hello world ');                                // => ' helloWorld '
+camelCase('HELLO, WORLD');                                 // => 'hello, World'
+camelCase('user.email');                                   // => 'user.Email'
+camelCase('user.email', { mode: 'normalize' });            // => 'userEmail'
+camelCase('CustomerID', { preserveAcronyms: true });       // => 'customerID'
+camelCase('HTTPResponseURL', { preserveAcronyms: true });  // => 'httpResponseURL'
+```
+
+**Notes:** Leading punctuation never consumes the first-word position. With `preserveAcronyms: true`, later uppercase acronym tokens retain their spelling; the first word is **always** lowercased.
+
+---
+
+### `pascalCase(value, options?)`
+
+Converts words to Pascal case, capitalising each word and removing their joining separators.
+
+Punctuation and outer padding are preserved by default. Set `mode: 'normalize'` to discard separators before joining words. Inputs are not mutated; configuration is validated even for empty input.
+
+**Parameters**
+
+<!-- prettier-ignore -->
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value` | [`CaseInput`](#caseinput) | — | A primitive string or ordered, dense array of string fragments. Fragments are split using the same rules as strings. |
+| `options?` | [`AcronymOptions`](#acronymoptions) or [`CaseName`](#casename) | `undefined` | Supported word options, or a [source-case string](#source-case-strings). See [option defaults](#options-and-boundary-rules). |
+
+**Returns:** `string` — The Pascal-case text, preserving punctuation and outer padding by default.
+
+**Errors:** `TypeError` for invalid input, sparse/non-string fragments, invalid options or unsupported option keys. `RangeError` for unrecognised source-case strings, invalid modes or malformed locale tags. Getter and proxy-trap errors propagate unchanged.
+
+**Examples**
+
+<!-- prettier-ignore -->
+```javascript
+const { pascalCase } = require('go-strings');
+
+pascalCase('hello world');                                   // => 'HelloWorld'
+pascalCase('getHTTPResponse');                               // => 'GetHttpResponse'
+pascalCase(['customer', 'profile']);                         // => 'CustomerProfile'
+pascalCase('HTTPResponseURL', { preserveAcronyms: true });   // => 'HTTPResponseURL'
+```
+
+**Notes:** Acronyms are normalised by default and preserved only when requested.
+
+---
+
+### `snakeCase(value, options?)`
+
+Converts words to lowercase and joins their boundaries with underscores.
+
+Punctuation and outer padding are preserved by default. Set `mode: 'normalize'` to discard separators before joining words. Inputs are not mutated; configuration is validated even for empty input.
+
+**Parameters**
+
+<!-- prettier-ignore -->
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value` | [`CaseInput`](#caseinput) | — | A primitive string or ordered, dense array of string fragments. Fragments are split using the same rules as strings. |
+| `options?` | [`WordOptions`](#wordoptions) or [`CaseName`](#casename) | `undefined` | Supported word options, or a [source-case string](#source-case-strings). See [option defaults](#options-and-boundary-rules). |
+
+**Returns:** `string` — The lowercase words joined with underscores, preserving punctuation and outer padding by default.
+
+**Errors:** `TypeError` for invalid input, sparse/non-string fragments, invalid options or unsupported option keys. `RangeError` for unrecognised source-case strings, invalid modes or malformed locale tags. Getter and proxy-trap errors propagate unchanged.
+
+**Examples**
+
+<!-- prettier-ignore -->
+```javascript
+const { snakeCase } = require('go-strings');
+
+snakeCase('Hello World');                                    // => 'hello_world'
+snakeCase('XMLHttpRequest');                                 // => 'xml_http_request'
+snakeCase('hello_world-again');                              // => 'hello_world_again'
+snakeCase(' Hello, World ');                                 // => ' hello, world '
+snakeCase('Request (HTTP) Status', { mode: 'normalize' });   // => 'request_http_status'
+snakeCase(['OAuth', 'Token'], { splitCase: false });         // => 'oauth_token'
+snakeCase('version2Value', { splitNumbers: true });          // => 'version_2_value'
+```
+
+**Notes:** Acronym preservation is not applicable and is rejected.
+
+---
+
+### `upperSnakeCase(value, options?)`
+
+Converts words to uppercase and joins their boundaries with underscores.
+
+Punctuation and outer padding are preserved by default. Set `mode: 'normalize'` to discard separators before joining words. Inputs are not mutated; configuration is validated even for empty input.
+
+**Parameters**
+
+<!-- prettier-ignore -->
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value` | [`CaseInput`](#caseinput) | — | A primitive string or ordered, dense array of string fragments. Fragments are split using the same rules as strings. |
+| `options?` | [`WordOptions`](#wordoptions) or [`CaseName`](#casename) | `undefined` | Supported word options, or a [source-case string](#source-case-strings). See [option defaults](#options-and-boundary-rules). |
+
+**Returns:** `string` — The uppercase words joined with underscores, preserving punctuation and outer padding by default.
+
+**Errors:** `TypeError` for invalid input, sparse/non-string fragments, invalid options or unsupported option keys. `RangeError` for unrecognised source-case strings, invalid modes or malformed locale tags. Getter and proxy-trap errors propagate unchanged.
+
+**Examples**
+
+<!-- prettier-ignore -->
+```javascript
+const { upperSnakeCase } = require('go-strings');
+
+upperSnakeCase('customer profile');                  // => 'CUSTOMER_PROFILE'
+upperSnakeCase('XMLHttpRequest');                    // => 'XML_HTTP_REQUEST'
+upperSnakeCase(['http', 'status', 'code']);          // => 'HTTP_STATUS_CODE'
+upperSnakeCase('istanbul izmir', { locale: 'tr' });  // => 'İSTANBUL_İZMİR'
+```
+
+**Notes:** Also commonly called constant case; no duplicate alias is exported.
+
+---
+
+### `kebabCase(value, options?)`
+
+Converts words to lowercase and joins their boundaries with hyphens.
+
+Punctuation and outer padding are preserved by default. Set `mode: 'normalize'` to discard separators before joining words. Inputs are not mutated; configuration is validated even for empty input.
+
+**Parameters**
+
+<!-- prettier-ignore -->
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value` | [`CaseInput`](#caseinput) | — | A primitive string or ordered, dense array of string fragments. Fragments are split using the same rules as strings. |
+| `options?` | [`WordOptions`](#wordoptions) or [`CaseName`](#casename) | `undefined` | Supported word options, or a [source-case string](#source-case-strings). See [option defaults](#options-and-boundary-rules). |
+
+**Returns:** `string` — The lowercase words joined with hyphens, preserving punctuation and outer padding by default. This is not URL sanitisation.
+
+**Errors:** `TypeError` for invalid input, sparse/non-string fragments, invalid options or unsupported option keys. `RangeError` for unrecognised source-case strings, invalid modes or malformed locale tags. Getter and proxy-trap errors propagate unchanged.
+
+**Examples**
+
+<!-- prettier-ignore -->
+```javascript
+const { kebabCase, CASES } = require('go-strings');
+
+kebabCase('hello_world-again');                                    // => 'hello-world-again'
+kebabCase('hello\tworld');                                         // => 'hello-world'
+kebabCase('HELLO_WORLD', CASES.UPPER_SNAKE);                       // => 'hello-world'
+kebabCase('Hello, World!');                                        // => 'hello, world!'
+kebabCase('  Customer.Email Address!  ', { mode: 'normalize' });   // => 'customer-email-address'
+kebabCase("don't panic", { mode: 'normalize' });                   // => 'dont-panic'
+```
+
+**Notes:** This is **not a URL slug sanitiser**, even in normalisation mode.
+
+---
+
+### `titleCase(value, options?)`
+
+Converts words to title case, capitalising each word and joining their boundaries with spaces.
+
+Punctuation and outer padding are preserved by default. Set `mode: 'normalize'` to discard separators before joining words. Inputs are not mutated; configuration is validated even for empty input.
+
+**Parameters**
+
+<!-- prettier-ignore -->
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value` | [`CaseInput`](#caseinput) | — | A primitive string or ordered, dense array of string fragments. Fragments are split using the same rules as strings. |
+| `options?` | [`AcronymOptions`](#acronymoptions) or [`CaseName`](#casename) | `undefined` | Supported word options, or a [source-case string](#source-case-strings). See [option defaults](#options-and-boundary-rules). |
+
+**Returns:** `string` — The capitalised words joined with spaces. Small words and brand spellings receive no editorial treatment.
+
+**Errors:** `TypeError` for invalid input, sparse/non-string fragments, invalid options or unsupported option keys. `RangeError` for unrecognised source-case strings, invalid modes or malformed locale tags. Getter and proxy-trap errors propagate unchanged.
+
+**Examples**
+
+<!-- prettier-ignore -->
+```javascript
+const { titleCase } = require('go-strings');
+
+titleCase('hello_world');                                    // => 'Hello World'
+titleCase('déjà vu');                                        // => 'Déjà Vu'
+titleCase('mañana');                                         // => 'Mañana'
+titleCase('e\u0301cole');                                    // => 'E\u0301cole'
+titleCase("don't stop");                                     // => "Don't Stop"
+titleCase('API response URL', { preserveAcronyms: true });   // => 'API Response URL'
+titleCase('istanbul izmir', { locale: 'tr' });               // => 'İstanbul İzmir'
+```
+
+**Notes:** This is not editorial title casing: small words are not treated specially, and brand-specific spellings are not inferred.
+
+---
+
+### `titleKebabCase(value, options?)`
+
+Converts words to title kebab case, capitalising each word and joining their boundaries with hyphens.
+
+Punctuation and outer padding are preserved by default. Set `mode: 'normalize'` to discard separators before joining words. Inputs are not mutated; configuration is validated even for empty input.
+
+**Parameters**
+
+<!-- prettier-ignore -->
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value` | [`CaseInput`](#caseinput) | — | A primitive string or ordered, dense array of string fragments. Fragments are split using the same rules as strings. |
+| `options?` | [`AcronymOptions`](#acronymoptions) or [`CaseName`](#casename) | `undefined` | Supported word options, or a [source-case string](#source-case-strings). See [option defaults](#options-and-boundary-rules). |
+
+**Returns:** `string` — The capitalised words joined with hyphens, preserving punctuation and outer padding by default.
+
+**Errors:** `TypeError` for invalid input, sparse/non-string fragments, invalid options or unsupported option keys. `RangeError` for unrecognised source-case strings, invalid modes or malformed locale tags. Getter and proxy-trap errors propagate unchanged.
+
+**Examples**
+
+<!-- prettier-ignore -->
+```javascript
+const { titleKebabCase } = require('go-strings');
+
+titleKebabCase('hello world');                                 // => 'Hello-World'
+titleKebabCase('HELLO_WORLD');                                 // => 'Hello-World'
+titleKebabCase('XMLHttpRequest');                              // => 'Xml-Http-Request'
+titleKebabCase('HTTP status ID', { preserveAcronyms: true });  // => 'HTTP-Status-ID'
+```
+
+**Notes:** Also commonly called train case.
+
+---
+
+### `caseOf(value)`
+
+Detects the case of a string.
+
+Detection is a heuristic with documented precedence, not strict identifier validation. It ignores outer punctuation and ignores uncased words when comparing letter case; internal separators still affect the classification.
+
+**Parameters**
+
+<!-- prettier-ignore -->
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `value` | `string` | A primitive string; no implicit coercion. |
+
+**Returns:** `DetectedCase | null` — A case name other than `'no'`, or `null` when no cased words are found. Ambiguous patterns return `'mixed'`.
+
+**Errors:** `TypeError` for non-string input. Empty or uncased text returns `null`; mixed casing returns [`CASES.MIXED`](#cases).
+
+**Examples**
+
+<!-- prettier-ignore -->
+```javascript
+const { caseOf, CASES } = require('go-strings');
+
+const greeting = '안녕 세계';
+caseOf('helloWorld');          // => CASES.CAMEL
+caseOf('XMLHttpRequest');      // => CASES.PASCAL
+caseOf('HELLO_WORLD');         // => CASES.UPPER_SNAKE
+caseOf('Hello-World');         // => CASES.TITLE_KEBAB
+caseOf('Hello, world!');       // => CASES.SENTENCE
+caseOf('Hello world WRONG');   // => CASES.MIXED
+caseOf('İstanbul');            // => CASES.TITLE
+caseOf('');                    // => null
+caseOf('123');                 // => null
+caseOf('123Hello');            // => CASES.CAMEL
+caseOf('123Hello World');      // => CASES.MIXED
+caseOf(greeting);              // => null
+```
+
+Detection is a heuristic for the case patterns below. It ignores outer punctuation. Uncased words supply no casing evidence, but separators between them still affect naming structure. Digits contribute no lowercase or uppercase evidence and can create a number-to-uppercase boundary in a joined word. A capitalised word starts with an uppercase or titlecase code point and has no subsequent uppercase or titlecase code points.
+
+Precedence:
+
+1. No recognised words with Unicode lowercase, uppercase, or titlecase letter properties: `null`.
+2. Homogeneous internal underscore runs: `SNAKE` for lowercase words, `UPPER_SNAKE` for uppercase words, otherwise `MIXED`. Homogeneous hyphen runs: `KEBAB` for lowercase words or `TITLE_KEBAB` for capitalised words, otherwise `MIXED`. Combining these naming separators with another internal separator produces `MIXED`.
+3. All cased words are lowercase or uppercase: `LOWER` or `UPPER`.
+4. A single joined word with recognised capitalisation transitions: `CAMEL` or `PASCAL`.
+5. All cased words are capitalised: `TITLE`. Otherwise, a capitalised first cased word followed only by lowercase cased words: `SENTENCE`.
+6. Anything else with cased words: `MIXED`.
+
+Thus `hello` is `LOWER`, `HELLO` is `UPPER`, and `Hello` is `TITLE`, not `CAMEL`, `UPPER_SNAKE`, or `PASCAL`. Uppercase kebab (`HELLO-WORLD`) and title snake (`Hello_World`) have no dedicated constants and are `MIXED`. A standalone Unicode titlecase letter such as `ǅ` is `TITLE`, not `UPPER`.
+
+**Notes:** Every relevant word is checked before returning a classification.
+
+---
+
+### `convertCase(value, targetCase, options?)`
+
+Converts text to the requested case.
+
+Word targets accept strings or string fragments. [`CASES.LOWER`](#cases), [`CASES.UPPER`](#cases) and [`CASES.SENTENCE`](#cases) require primitive strings. Options follow the selected converter; [`CASES.MIXED`](#cases) is not a conversion target. Inputs are not mutated.
+
+**Parameters**
+
+<!-- prettier-ignore -->
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value` | [`CaseInput`](#caseinput) | — | A primitive string or ordered, dense array of string fragments. Fragments are split using the same rules as strings. Text targets require a string. |
+| `targetCase` | [`TargetCase`](#targetcase) | — | A conversion target from [`CASES`](#cases); [`CASES.MIXED`](#cases) is excluded. |
+| `options?` | [`LocaleOptions`](#localeoptions), [`SentenceOptions`](#sentenceoptions), [`WordOptions`](#wordoptions), [`AcronymOptions`](#acronymoptions) or [`CaseName`](#casename) | `undefined` | Options accepted by the selected target. For text targets, a valid source-case string uses the converter’s defaults. See [option defaults](#options-and-boundary-rules). |
+
+**Returns:** `string` — The selected converter’s result, using its input, option and formatting rules.
+
+**Errors:** `TypeError` for a non-string target, invalid input or invalid/unsupported options. `RangeError` for an unknown or non-convertible target, unrecognised source-case string, invalid mode or malformed locale tag. Target validation precedes source-case validation; getter and proxy-trap errors propagate unchanged.
+
+**Examples**
+
+<!-- prettier-ignore -->
+```javascript
+const { convertCase, CASES } = require('go-strings');
+
+convertCase('XMLHttpRequest', CASES.SNAKE);                      // => 'xml_http_request'
+convertCase(['customer', 'profile'], CASES.CAMEL);               // => 'customerProfile'
+convertCase('hello_world', CASES.TITLE_KEBAB);                   // => 'Hello-World'
+convertCase('HelloWorld', CASES.LOWER);                          // => 'helloworld'
+convertCase('HTTPStatusCode', CASES.NO);                         // => 'http status code'
+convertCase('HELLO_WORLD', CASES.KEBAB, CASES.UPPER_SNAKE);      // => 'hello-world'
+convertCase('user.email', CASES.CAMEL, { mode: 'normalize' });   // => 'userEmail'
+convertCase(
+  'customerHTTPStatus',
+  CASES.SENTENCE,
+  { splitWords: true, preserveAcronyms: true }
+);                                                               // => 'Customer HTTP status'
+convertCase('I', CASES.LOWER, { locale: 'tr' });                 // => 'ı'
+```
+
+For a text target, the dispatcher validates the source-case string and uses the converter’s defaults. It forwards options objects to the selected converter, which rejects unsupported flags. The dispatcher validates the target case first.
+
+**Notes:** `NO` and other word targets accept strings or string fragments. `LOWER`, `UPPER`, and `SENTENCE` require strings. `MIXED` is never a conversion target.
+
+## Constants
+
+### `CASES`
+
+Frozen object of case names for conversion and detection.
+
+**Type:** the read-only literal object exported as [`CASES`](#cases).
+
+**Value:** Frozen case-name strings; all members and their values are listed below.
+
+<!-- prettier-ignore -->
+| Member | Value | Description | Example |
+| --- | --- | --- | --- |
+| <a name="cases-lower"></a>`CASES.LOWER` | `'lower'` | Lowercase | `hello world` |
+| <a name="cases-no"></a>`CASES.NO` | `'no'` | No case (space-separated words) | `hello world` |
+| <a name="cases-upper"></a>`CASES.UPPER` | `'upper'` | Uppercase | `HELLO WORLD` |
+| <a name="cases-camel"></a>`CASES.CAMEL` | `'camel'` | Camel case | `helloWorld` |
+| <a name="cases-pascal"></a>`CASES.PASCAL` | `'pascal'` | Pascal case | `HelloWorld` |
+| <a name="cases-snake"></a>`CASES.SNAKE` | `'snake'` | Snake case | `hello_world` |
+| <a name="cases-upper-snake"></a>`CASES.UPPER_SNAKE` | `'upper_snake'` | Upper snake case | `HELLO_WORLD` |
+| <a name="cases-kebab"></a>`CASES.KEBAB` | `'kebab'` | Kebab case | `hello-world` |
+| <a name="cases-title"></a>`CASES.TITLE` | `'title'` | Title case | `Hello World` |
+| <a name="cases-title-kebab"></a>`CASES.TITLE_KEBAB` | `'title_kebab'` | Title kebab case | `Hello-World` |
+| <a name="cases-sentence"></a>`CASES.SENTENCE` | `'sentence'` | Sentence case | `Hello world` |
+| <a name="cases-mixed"></a>`CASES.MIXED` | `'mixed'` | Mixed case (detection) | `hello_World` |
+
+`CASES.NO` is a conversion target. For ordinary no-case output, [`caseOf`](#caseofvalue) returns `CASES.LOWER`. `CASES.MIXED` is a detection result. Every member can be passed as a [source-case string](#source-case-strings). The CommonJS export object itself is mutable.
+
+**Examples**
+
+<!-- prettier-ignore -->
+```javascript
+const { CASES } = require('go-strings');
+
+Object.isFrozen(CASES);        // => true
+CASES.NO;                      // => 'no'
+```
 
 ## Behaviour
 
@@ -1312,22 +1945,27 @@ For **backward** operations, `fromIndex` is instead an inclusive upper bound on 
 ```javascript
 const strings = require('go-strings');
 
-strings.searchAll('ab', '');         // => [{ index: 0, value: '' }, { index: 1, value: '' }, { index: 2, value: '' }]
-strings.replaceAll('ab', '', '-');   // => '-a-b-'
-strings.count('😀', /(?:)/u);        // => 2
-strings.count('😀', '');             // => 3
-strings.search('😀x', /./u, 1);      // => { index: 2, value: 'x' }
-strings.search('😀x', /./uy, 1);     // => undefined
-strings.searchLast('😀x', /./u, 1);     // => { index: 0, value: '😀' }
-strings.searchLast('😀x', /./uy, 1);    // => { index: 0, value: '😀' }
-strings.searchLast('😀x', /(?:)/u, 1);  // => { index: 0, value: '' }
+strings.searchAll('ab', '');                 // => [{ index: 0, value: '' }, { index: 1, value: '' }, { index: 2, value: '' }]
+strings.replaceAll('ab', '', '-');           // => '-a-b-'
+
+const emoji = '😀';
+const emojiText = '😀x';
+strings.count(emoji, /(?:)/u);               // => 2
+strings.count(emoji, '');                    // => 3
+strings.search(emojiText, /./u, 1);          // => { index: 2, value: 'x' }
+strings.search(emojiText, /./uy, 1);         // => undefined
+strings.searchLast(emojiText, /./u, 1);      // => { index: 0, value: '😀' }
+strings.searchLast(emojiText, /./uy, 1);     // => { index: 0, value: '😀' }
+strings.searchLast(emojiText, /(?:)/u, 1);   // => { index: 0, value: '' }
 ```
 
 ### Multi-target ordering and overlaps
 
 Each target is scanned independently with non-overlapping matching. The resulting spans are sorted by start position, then longest match first. Identical spans are deduplicated, including those produced by both a literal and a regex. Distinct overlapping spans remain visible in [`searchAll`](#searchallstr-targets-fromindex), [`findAll`](#findallstr-targets-fromindex) and [`count`](#countstr-targets-fromindex). Consequently, [`count`](#countstr-targets-fromindex) can exceed the number of callbacks invoked by [`replaceAll`](#replaceallstr-targets-replacement-positionoroptions); it counts matched spans, not selected edits.
 
-Replacement selects **leftmost-longest, non-overlapping spans**. Later spans beginning inside an already replaced span are skipped, and their callbacks are not invoked. A consuming match wins over an empty match at the same start; an empty match at an unconsumed boundary still inserts. Removal deletes the **union** of all matched spans, including overlapping ranges.
+Replacement starts at the leftmost match and selects the longest match found at that position. Regex alternatives and quantifiers follow native JavaScript rules during the scan. For example, `/a|ab/` finds `'a'` in `'ab'`, while the two literal targets `['a', 'ab']` both contribute matches and replacement selects `'ab'`. See the [`replaceAll` examples](#replaceallstr-targets-replacement-positionoroptions).
+
+Later spans beginning inside an already replaced span are skipped, and their callbacks are not invoked. A consuming match wins over an empty match at the same start. An empty match at an unconsumed boundary still inserts. Removal deletes the **union** of all matched spans, including overlapping ranges.
 
 All matches refer to the original input. Inserted replacement text is never searched again.
 
@@ -1345,7 +1983,7 @@ strings.replaceAll('ab', ['', 'a'], 'X');            // => 'XXbX'
 
 ### Replacement values and callbacks
 
-Replacement text is **literal**. `$&`, `$1`, and similar sequences are not expanded. By default a function receives exactly `(match, index, input)` without capture-group arguments, and is called with the normalised input string as its `this` argument. JavaScript may box that receiver for a non-strict callback. All callback positions refer to the original input. Callbacks are invoked directly: shadowing their `.call` property or using a callable proxy does not redirect invocation.
+Replacement text is **literal**. `$&`, `$1`, and similar sequences are not expanded. By default a function receives exactly `(match, index, input)` without capture-group arguments, and is called with the normalised input string as its `this` argument. JavaScript may box that receiver for a non-strict callback. All callback positions refer to the original input. The library invokes callbacks without looking up their `.call` property. Callable proxies retain ordinary JavaScript invocation behaviour, including their `apply` traps.
 
 Object replacements are converted once per selected match, after matching completes. A browser host value such as `document.all` still uses object conversion when `typeof` reports `"undefined"`; a host value reported as `"function"` follows the callback contract. No conversion occurs without a selected match.
 
@@ -1392,9 +2030,186 @@ strings.replaceLast(
 strings.replace('abc', 'b', () => ({ then() {} }));  // => throws TypeError
 ```
 
+In TypeScript, use [`CaptureOptions`](#captureoptions) to store capture settings for reuse.
+
 ### Limits
 
 The scanner's iteration progresses correctly for zero-width matches; this is not a timeout or sandbox for arbitrary regex evaluation. A caller-supplied pattern can still exhibit expensive native-regex backtracking. Apply application-specific input/pattern limits and isolation where untrusted patterns are accepted. Matching can also require substantial memory when an all-match API is asked to return or edit a very large number of spans. No blanket performance or security guarantee is made.
+
+## Options and boundary rules
+
+<!-- prettier-ignore -->
+| Option | Default | Supported operations |
+| --- | --- | --- |
+| `mode: 'preserve' \| 'normalize'` | `'preserve'` | All word converters; word-mode sentence. |
+| `splitCase: boolean` | `true` | Word converters, [`splitWords`](#splitwordsvalue-options), word-mode sentence. |
+| `splitNumbers: boolean` | `false` | Word converters, [`splitWords`](#splitwordsvalue-options), word-mode sentence. |
+| `preserveAcronyms: boolean` | `false` | Camel, Pascal, title, title-kebab; word-mode sentence. |
+| `locale: string \| readonly string[]` | No locale | All converters except [`splitWords`](#splitwordsvalue-options) and [`caseOf`](#caseofvalue). |
+| `splitWords: boolean` | `false` | [`sentenceCase`](#sentencecasevalue-options) only. |
+
+[`caseOf`](#caseofvalue) has no configuration. The options-container check uses `Object.prototype.toString`, which may read an own or inherited `Symbol.toStringTag` and propagate a getter or proxy error before option-field validation. This tag-based check is not an unspoofable native-brand test. After that check, option fields are read from own properties, never mutated; inherited option fields are ignored. The key list is captured once, and ownership is checked when each key is processed, before checking whether it is supported. A key deleted by an earlier getter or reported by a proxy without an own property is ignored; unsupported keys still present as own properties are rejected without reading their values. Explicit `undefined` on a supported field uses its default. Unknown keys, unsupported flags, wrong types, and invalid configurations fail even on empty input. Accessors may execute user code; errors thrown by callers propagate unchanged.
+
+### Preservation versus normalisation
+
+**Preserve:** replace a separator run only when it consists entirely of ECMAScript whitespace, underscores or ASCII hyphens, and sits directly between two words. Keep all other punctuation and outer padding verbatim. This retains the original `snakeCase(' Hello, World ') === ' hello, world '` behaviour.
+
+**Normalize:** discard non-word separator text, outer padding, emoji, and orphan combining marks. Join every word with the requested output delimiter. Remove internal straight/curly apostrophes without creating a new boundary (`don't` becomes `dont`). Preserve Unicode letters, numbers, attached combining marks, and in-word join controls. Normalisation is neither transliteration nor NFC/NFD normalisation.
+
+Normalised output can start with digits, contain non-ASCII text or join controls, and collide with output from other inputs. It is **not** proof of a valid programming identifier, safe URL/path, or unique name.
+
+### Capitalization and numbers
+
+Default boundaries are lowercase-to-uppercase, number-to-uppercase, and acronym-to-capitalised-word transitions. `XMLHttpRequest` splits into `XML`, `Http`, `Request`; `HTTP2Server` splits into `HTTP2`, `Server`. Set `splitCase: false` to keep internal capitals together.
+
+`splitNumbers: true` independently splits both letter-to-number and number-to-letter transitions, including uncased scripts and Unicode numeric characters. Number runs stay together. Combining marks remain attached to the preceding base.
+
+<!-- prettier-ignore -->
+```javascript
+const { splitWords } = require('go-strings');
+
+const chineseLabel = '版本2名称';
+const romanNumeral = 'AⅣB';
+splitWords('version2Value');                           // => ['version2', 'Value']
+splitWords('version2Value', { splitNumbers: true });   // => ['version', '2', 'Value']
+splitWords(chineseLabel, { splitNumbers: true });      // => ['版本', '2', '名称']
+splitWords(romanNumeral, { splitNumbers: true });      // => ['A', 'Ⅳ', 'B']
+```
+
+### Acronyms
+
+A preserved acronym is an input token with at least two Unicode uppercase cased characters and no lowercase/titlecase characters. Numbers and marks may accompany them. Lowercase `api` is not automatically recognised as `API`, and mixed-case `OAuth` is not a preserved acronym. In all-uppercase prose, every qualifying token will be preserved; enable this option deliberately.
+
+Preservation happens after boundary selection and any normalisation. Camel conversion always lowercases the initial word to retain a lower-camel prefix.
+
+### Locales and Unicode
+
+Without a locale, use JavaScript's ordinary Unicode casing, independent of the host's language setting. With an explicit locale, the function calls `Intl.getCanonicalLocales` and throws `TypeError` if that method is unavailable. Empty and sparse locale arrays are rejected. Locale and fragment-array lengths are read once and must be valid non-negative integer array lengths. Malformed proxy lengths are rejected without coercion. Case mapping uses the first locale in a nonempty array and follows native string-casing behaviour.
+
+Case mapping can expand characters and is not reversible. Words include Unicode letters/numbers with combining marks and join controls. No natural-language dictionary segmentation, full grapheme editing, transliteration, or automatic locale inference is attempted.
+
+<a name="legacy-source-hints"></a>
+
+## Source-case strings
+
+Word converters and [`convertCase`](#convertcasevalue-targetcase-options) accept a value from [`CASES`](#cases) in place of the options object. For word conversions, this controls whether changes in capitalisation create word boundaries. The function checks that the supplied case name is valid. It accepts any supported input regardless of its casing.
+
+Omitting the options or passing `CASES.CAMEL`, `CASES.PASCAL` or `CASES.MIXED` uses `splitCase: true`. Other case names use `splitCase: false`. Number splitting stays off, punctuation is preserved, and locale and acronym settings keep their defaults. Use an options object with `splitCase` to set this behaviour directly or combine it with other options.
+
+For `CASES.LOWER`, `CASES.UPPER` and `CASES.SENTENCE` targets, `convertCase` validates the supplied source-case string and uses the selected converter's defaults.
+
+<!-- prettier-ignore -->
+```javascript
+const { kebabCase, CASES } = require('go-strings');
+
+kebabCase('iPhone Charger');                         // => 'i-phone-charger'
+kebabCase('iPhone Charger', CASES.TITLE);            // => 'iphone-charger'
+kebabCase('iPhone Charger', { splitCase: false });   // => 'iphone-charger'
+kebabCase('XMLHttpRequest', CASES.PASCAL);           // => 'xml-http-request'
+```
+
+## String fragments
+
+Arrays are ordered string fragments, not necessarily pre-tokenised words. Every fragment follows the same rules as strings. Adjacent word fragments add a boundary; adjacent separator fragments combine. Empty strings are skipped, and the input is never mutated. Use `splitCase: false` when a fragment's internal capitals should stay together.
+
+<!-- prettier-ignore -->
+```javascript
+const { snakeCase } = require('go-strings');
+
+snakeCase(['hello', 'world']);                         // => 'hello_world'
+snakeCase(['hello', '', 'world']);                     // => 'hello_world'
+snakeCase(['hello', ', ', 'world']);                   // => 'hello, world'
+snakeCase(['hello', '_', '-', 'world']);               // => 'hello_world'
+snakeCase(['XMLHttpRequest']);                         // => 'xml_http_request'
+snakeCase(['OAuth', 'Token'], { splitCase: false });   // => 'oauth_token'
+snakeCase([]);                                         // => ''
+snakeCase(['', '']);                                   // => ''
+```
+
+Non-string elements, nested arrays, and sparse arrays throw rather than silently losing data. Frozen and cross-realm arrays are accepted. Array accessor errors propagate. If an option getter deletes a later own option, the removed field is ignored rather than falling through to an inherited value or getter.
+
+Conversion is not guaranteed reversible or universally idempotent. Joining words can erase boundaries, especially between adjacent acronyms/single letters; retain original fragments when those boundaries matter.
+
+## Composing realistic labels
+
+Use the splitter when an application needs its own vocabulary without changing the library's casing policy:
+
+<!-- prettier-ignore -->
+```javascript
+const { lowerCase, capitalise, splitWords } = require('go-strings');
+
+const abbreviations = new Set(['HTTP', 'API', 'URL']);
+const label = capitalise(
+  splitWords('customerHTTPStatus')
+    .map(word => abbreviations.has(word) ? word : lowerCase(word))
+    .join(' ')
+);
+label;                                       // => 'Customer HTTP status'
+```
+
+When preservation of existing uppercase input is sufficient, the built-in word-aware sentence mode is simpler:
+
+<!-- prettier-ignore -->
+```javascript
+const { capitalise, sentenceCase, noCase } = require('go-strings');
+
+sentenceCase(
+  'customerHTTPStatus',
+  { splitWords: true, preserveAcronyms: true }
+);                                           // => 'Customer HTTP status'
+capitalise(noCase('customerSupportEmail'));  // => 'Customer support email'
+```
+
+## Casing callbacks
+
+Use a unary wrapper when passing a casing function to `array.map`. Text operations accept locale options, while word operations accept conversion options or source-case strings; the callback index is not a valid options argument. Configuration validation rejects accidental indices.
+
+```javascript
+const { lowerCase, camelCase } = require('go-strings');
+
+const names = ['hello world', 'customer profile'].map((value) => camelCase(value));
+const lowered = ['HELLO', 'WORLD'].map((value) => lowerCase(value));
+```
+
+The public API does not include `lowerFirst`, `upperFirst`, `isCase`, slugification or object-key conversion.
+
+## Casing errors
+
+Where string input is required, only primitive strings are accepted. Boxed strings, null, numbers and arbitrary objects are not coerced. Wrong input/options types throw `TypeError`; unknown case names, invalid modes and malformed locale tags throw `RangeError`.
+
+<!-- prettier-ignore -->
+```javascript
+const { lowerCase, sentenceCase, snakeCase, titleCase, splitWords, caseOf, convertCase, CASES } = require('go-strings');
+
+lowerCase(42);                               // => throws TypeError
+snakeCase(['hello', null]);                  // => throws TypeError
+caseOf(null);                                // => throws TypeError
+snakeCase('', 'unknown');                    // => throws RangeError
+snakeCase('', { mode: 'strip' });            // => throws RangeError
+snakeCase('', { splitNumbers: 1 });          // => throws TypeError
+snakeCase('', { splitNubmers: true });       // => throws TypeError
+snakeCase('', { preserveAcronyms: true });   // => throws TypeError
+splitWords('', { locale: 'tr' });            // => throws TypeError
+sentenceCase('', { mode: 'normalize' });     // => throws TypeError
+titleCase('', { locale: [] });               // => throws TypeError
+titleCase('', { locale: 'not_a_locale' });   // => throws RangeError
+convertCase('hello', CASES.MIXED);           // => throws RangeError
+convertCase(['hello'], CASES.LOWER);         // => throws TypeError
+```
+
+Ordinary empty input is valid. Uncased/empty detection returns `null`; mixed casing returns [`CASES.MIXED`](#cases), not an exception.
+
+## Casing performance
+
+ASCII inputs that need splitting use a dedicated scanner that recognizes words and
+capitalisation/number boundaries in one pass. Non-ASCII inputs and calls with splitting
+disabled retain the native Unicode matcher. Case detection
+aggregates evidence without intermediate filter/map/slice arrays; rendering avoids
+the parts array, and [`splitWords`](#splitwordsvalue-options) builds its result in one pass. No input or options
+cache is used, and the public API, validation, locale behaviour and declared Node
+floor are unchanged.
+
+Measure casing on the current package and your intended workload. See [Performance](../README.md#performance) for allocation and runtime considerations and the benchmark workflow.
 
 ## TypeScript
 
@@ -1467,7 +2282,21 @@ Optional `fromIndex` and `includeCaptures` fields.
 
 #### `CaptureOptions`
 
-Replacement options with `includeCaptures: true`.
+Annotate reusable options as `CaptureOptions` to keep `includeCaptures` typed as the literal `true`. TypeScript then infers the fourth callback argument as [`CaptureMetadata`](#capturemetadata).
+
+<!-- prettier-ignore -->
+```typescript
+import { replace, type CaptureOptions } from 'go-strings';
+
+const options: CaptureOptions = { includeCaptures: true };
+
+const status = replace(
+  'Status: [draft]',
+  /\[(\w+)\]/,
+  (match, _index, _input, metadata) => metadata.captures[0] ?? match,
+  options
+);                             // => 'Status: draft'
+```
 
 #### `CaptureMetadata`
 
@@ -1489,7 +2318,7 @@ Receives the same arguments as [`ReplacementCallback<R>`](#replacementcallbackr)
 
 #### `SynchronousResult<R>`
 
-Excludes statically identifiable object or function results with a callable `then`. Values typed `unknown` or `any` still need runtime validation.
+Resolves to `never` if any statically identifiable result alternative has a callable `then`. Otherwise it resolves to `R`. Values typed `unknown` or `any` still need runtime validation.
 
 #### `NonCallable<V>`
 
@@ -1515,780 +2344,11 @@ Pairs one [`SearchTarget`](#searchtarget) with a [`SafeCaptureReplacement<R>`](#
 
 The [`replace`](#replacestr-target-replacement-positionoroptions), [`replaceAll`](#replaceallstr-targets-replacement-positionoroptions) and [`replaceLast`](#replacelaststr-target-replacement-positionoroptions) overloads accept a capture callback/value union with required [`CaptureOptions`](#captureoptions), a three-argument callback with optional position/options, or a three-argument callback/value union with optional position/options. [`replaceRange`](#replacerangestr-fromindex-toindex-replacement) accepts the latter callback and callback/value forms without capture options. Literal values and callback results are inferred independently where an overload uses `R, V = R`. [`replaceMany`](#replacemanystr-rules-positionoroptions) maps each rule’s result type independently; capture rules require [`CaptureOptions`](#captureoptions).
 
-## Case conversion and word splitting
-
-### `lowerCase(value, options?)`
-
-Converts the complete string to lowercase without splitting words.
-
-Inputs are not mutated. Only primitive strings are accepted; values are not coerced. Omitted locale settings use locale-independent Unicode casing.
-
-**Parameters**
-
-<!-- prettier-ignore -->
-| Parameter | Type | Default | Description |
-| --- | --- | --- | --- |
-| `value` | `string` | — | A primitive string; no implicit coercion. |
-| `options?` | [`LocaleOptions`](#localeoptions) | `undefined` | Locale settings only; no word-boundary flags. See [option defaults](#options-and-boundary-rules). |
-
-**Returns:** `string` — The lowercase text, preserving its structure. Unicode mappings can change its length.
-
-**Errors:** `TypeError` for non-string input, invalid options or unsupported option keys. `RangeError` for malformed locale tags. Getter and proxy-trap errors propagate unchanged.
-
-**Examples**
-
-<!-- prettier-ignore -->
-```javascript
-const { lowerCase } = require('go-strings');
-
-lowerCase('HELLO, WORLD!');          // => 'hello, world!'
-lowerCase('HelloWorld');             // => 'helloworld'
-lowerCase('ÉCOLE');                  // => 'école'
-lowerCase('Iİ', { locale: 'tr' });   // => 'ıi'
-```
-
-**Notes:** Use [`noCase`](#nocasevalue-options) for word-aware lowercase output.
-
----
-
-### `upperCase(value, options?)`
-
-Converts the complete string to uppercase without splitting words.
-
-Inputs are not mutated. Only primitive strings are accepted; values are not coerced. Omitted locale settings use locale-independent Unicode casing.
-
-**Parameters**
-
-<!-- prettier-ignore -->
-| Parameter | Type | Default | Description |
-| --- | --- | --- | --- |
-| `value` | `string` | — | A primitive string; no implicit coercion. |
-| `options?` | [`LocaleOptions`](#localeoptions) | `undefined` | Locale settings only; no word-boundary flags. See [option defaults](#options-and-boundary-rules). |
-
-**Returns:** `string` — The uppercase text, preserving its structure. Unicode mappings can change its length.
-
-**Errors:** `TypeError` for non-string input, invalid options or unsupported option keys. `RangeError` for malformed locale tags. Getter and proxy-trap errors propagate unchanged.
-
-**Examples**
-
-<!-- prettier-ignore -->
-```javascript
-const { upperCase } = require('go-strings');
-
-upperCase('hello, world!');                // => 'HELLO, WORLD!'
-upperCase('Straße');                       // => 'STRASSE'
-upperCase('istanbul', { locale: 'tr' });   // => 'İSTANBUL'
-```
-
----
-
-### `capitalise(value, options?)`
-
-Converts the first Unicode code point to uppercase, preserving the rest of the string.
-
-Inputs are not mutated. Only primitive strings are accepted; values are not coerced. Omitted locale settings use locale-independent Unicode casing. Leading whitespace, punctuation and symbols are not skipped. An explicit locale includes attached combining marks in the first-character mapping.
-
-**Parameters**
-
-<!-- prettier-ignore -->
-| Parameter | Type | Default | Description |
-| --- | --- | --- | --- |
-| `value` | `string` | — | A primitive string; no implicit coercion. |
-| `options?` | [`LocaleOptions`](#localeoptions) | `undefined` | Locale settings only; no word-boundary flags. See [option defaults](#options-and-boundary-rules). |
-
-**Returns:** `string` — The text with its first code point uppercased, or `''` for empty input. Leading whitespace is not skipped.
-
-**Errors:** `TypeError` for non-string input, invalid options or unsupported option keys. `RangeError` for malformed locale tags. Getter and proxy-trap errors propagate unchanged.
-
-**Examples**
-
-<!-- prettier-ignore -->
-```javascript
-const { capitalise } = require('go-strings');
-
-capitalise('hello');                       // => 'Hello'
-capitalise('hELLO');                       // => 'HELLO'
-capitalise(' hello');                      // => ' hello'
-capitalise('𐐨abc');                        // => '𐐀abc'
-capitalise('istanbul', { locale: 'tr' });  // => 'İstanbul'
-capitalise('i\u0307s', { locale: 'lt' });  // => 'Is'
-```
-
-**Notes:** Lithuanian locale casing can remove an attached dot above, as shown in the last example. This operation does not lowercase the rest of the text and is not an editorial title formatter.
-
----
-
-### `sentenceCase(value, options?)`
-
-Converts text to sentence case.
-
-By default, the full string is lowercased and its first non-whitespace code point is uppercased. Set `splitWords: true` to split identifiers and capitalise the first word. Word options with non-`undefined` values require that flag; input remains string-only and is not mutated.
-
-**Parameters**
-
-<!-- prettier-ignore -->
-| Parameter | Type | Default | Description |
-| --- | --- | --- | --- |
-| `value` | `string` | — | A primitive string; no implicit coercion. |
-| `options?` | [`SentenceOptions`](#sentenceoptions) | `undefined` | Text options by default. Word options require `splitWords: true`. See [option defaults](#options-and-boundary-rules). |
-
-**Returns:** `string` — The sentence-formatted text. By default, punctuation and padding stay in place and identifiers are not split.
-
-**Errors:** `TypeError` for non-string input, invalid options or unsupported option keys or word options without `splitWords: true`. `RangeError` for invalid modes or malformed locale tags. Getter and proxy-trap errors propagate unchanged.
-
-**Examples**
-
-<!-- prettier-ignore -->
-```javascript
-const { sentenceCase } = require('go-strings');
-
-sentenceCase('  hELLO WORLD');                                             // => '  Hello world'
-sentenceCase('helloWorld');                                                // => 'Helloworld'
-sentenceCase('"HELLO"');                                                   // => '"hello"'
-sentenceCase('123HELLO');                                                  // => '123hello'
-sentenceCase('customerSupportEmail', { splitWords: true });                // => 'Customer support email'
-sentenceCase('"HELLO_WORLD!"', { splitWords: true });                      // => '"Hello world!"'
-sentenceCase('"HELLO_WORLD!"', { splitWords: true, mode: 'normalize' });   // => 'Hello world'
-sentenceCase(
-  'customerHTTPStatus',
-  { splitWords: true, preserveAcronyms: true }
-);                                                                         // => 'Customer HTTP status'
-sentenceCase('version2Value', { splitWords: true, splitNumbers: true });   // => 'Version 2 value'
-```
-
-**Notes:** This keeps whole-string context-sensitive lowercase mappings but does not discover sentences, skip opening punctuation, or split identifiers.
-
-Set `splitWords: true` to use the shared word pipeline and capitalise the **first word**. Word options (`mode`, `splitCase`, `splitNumbers`, `preserveAcronyms`) require this flag; otherwise they throw rather than silently doing nothing. The input remains string-only in either mode.
-
----
-
-### `splitWords(value, options?)`
-
-Splits text into words, preserving their spelling and order.
-
-Separators, padding, punctuation-only fragments and emoji are discarded. Internal apostrophes, attached combining marks and in-word join controls are retained. Only `splitCase` and `splitNumbers` options are accepted; inputs are not mutated.
-
-**Parameters**
-
-<!-- prettier-ignore -->
-| Parameter | Type | Default | Description |
-| --- | --- | --- | --- |
-| `value` | [`CaseInput`](#caseinput) | — | A primitive string or ordered, dense array of string fragments. Fragments are split using the same rules as strings. |
-| `options?` | [`SplitOptions`](#splitoptions) | `undefined` | Word-boundary flags only; no locale or source hint. See [option defaults](#options-and-boundary-rules). |
-
-**Returns:** `string[]` — A fresh array of words, or an empty array when no words are found. Internal apostrophes are retained.
-
-**Errors:** `TypeError` for invalid input, sparse/non-string fragments, invalid options or unsupported option keys. Getter and proxy-trap errors propagate unchanged.
-
-**Examples**
-
-<!-- prettier-ignore -->
-```javascript
-const { splitWords } = require('go-strings');
-
-splitWords('customerHTTPStatus');                                      // => ['customer', 'HTTP', 'Status']
-splitWords('XMLHttpRequest');                                          // => ['XML', 'Http', 'Request']
-splitWords("don't panic!");                                            // => ["don't", 'panic']
-splitWords('e\u0301cole_𐐨Value');                                      // => ['e\u0301cole', '𐐨', 'Value']
-splitWords(['OAuth', 'Token'], { splitCase: false });                  // => ['OAuth', 'Token']
-splitWords('sha256Hash', { splitNumbers: true });                      // => ['sha', '256', 'Hash']
-splitWords('OAuth2Token', { splitCase: false, splitNumbers: true });   // => ['OAuth', '2', 'Token']
-splitWords('😀!!!');                                                   // => []
-splitWords([]);                                                        // => []
-```
-
-**Notes:** Discard delimiters, outer padding, punctuation-only fragments and emoji; retain **internal straight/curly apostrophes**, combining marks, and in-word join controls. No casing is applied.
-
-Only `splitCase` and `splitNumbers` are supported; there is no `mode`, locale, acronym, or source-hint option here. The result does not expose internal token objects.
-
----
-
-### `noCase(value, options?)`
-
-Converts words to lowercase and joins their boundaries with spaces.
-
-Punctuation and outer padding are preserved by default. Set `mode: 'normalize'` to discard separators before joining words. Inputs are not mutated; configuration is validated even for empty input.
-
-**Parameters**
-
-<!-- prettier-ignore -->
-| Parameter | Type | Default | Description |
-| --- | --- | --- | --- |
-| `value` | [`CaseInput`](#caseinput) | — | A primitive string or ordered, dense array of string fragments. Fragments are split using the same rules as strings. |
-| `options?` | [`WordOptions`](#wordoptions) or [`CaseName`](#casename) | `undefined` | Supported word options, or a [legacy source hint](#legacy-source-hints). See [option defaults](#options-and-boundary-rules). |
-
-**Returns:** `string` — The lowercase words joined with spaces, preserving punctuation and outer padding by default.
-
-**Errors:** `TypeError` for invalid input, sparse/non-string fragments, invalid options or unsupported option keys. `RangeError` for unknown source hints, invalid modes or malformed locale tags. Getter and proxy-trap errors propagate unchanged.
-
-**Examples**
-
-<!-- prettier-ignore -->
-```javascript
-const { noCase } = require('go-strings');
-
-noCase('customerSupportEmail');                          // => 'customer support email'
-noCase('HTTPStatusCode');                                // => 'http status code'
-noCase('  customer.Support!  ');                         // => '  customer.support!  '
-noCase('  customer.Support!  ', { mode: 'normalize' });  // => 'customer support'
-noCase(['OAuth', 'Token'], { splitCase: false });        // => 'oauth token'
-noCase('sha256Hash', { splitNumbers: true });            // => 'sha 256 hash'
-noCase([]);                                              // => ''
-```
-
-**Notes:** Unlike [`lowerCase`](#lowercasevalue-options), this splits joined identifiers. It shares word options and legacy source hints with the other word converters; punctuation/padding is preserved unless normalisation is requested.
-
----
-
-### `camelCase(value, options?)`
-
-Converts words to camel case, lowercasing the first word and capitalising later words.
-
-Punctuation and outer padding are preserved by default. Set `mode: 'normalize'` to discard separators before joining words. Inputs are not mutated; configuration is validated even for empty input.
-
-**Parameters**
-
-<!-- prettier-ignore -->
-| Parameter | Type | Default | Description |
-| --- | --- | --- | --- |
-| `value` | [`CaseInput`](#caseinput) | — | A primitive string or ordered, dense array of string fragments. Fragments are split using the same rules as strings. |
-| `options?` | [`AcronymOptions`](#acronymoptions) or [`CaseName`](#casename) | `undefined` | Supported word options, or a [legacy source hint](#legacy-source-hints). See [option defaults](#options-and-boundary-rules). |
-
-**Returns:** `string` — The camel-case text, preserving punctuation and outer padding by default. The first word is always lowercased.
-
-**Errors:** `TypeError` for invalid input, sparse/non-string fragments, invalid options or unsupported option keys. `RangeError` for unknown source hints, invalid modes or malformed locale tags. Getter and proxy-trap errors propagate unchanged.
-
-**Examples**
-
-<!-- prettier-ignore -->
-```javascript
-const { camelCase } = require('go-strings');
-
-camelCase('hello world');                                  // => 'helloWorld'
-camelCase('XMLHttpRequest');                               // => 'xmlHttpRequest'
-camelCase('getHTTPResponse');                              // => 'getHttpResponse'
-camelCase(' hello world ');                                // => ' helloWorld '
-camelCase('HELLO, WORLD');                                 // => 'hello, World'
-camelCase('user.email');                                   // => 'user.Email'
-camelCase('user.email', { mode: 'normalize' });            // => 'userEmail'
-camelCase('CustomerID', { preserveAcronyms: true });       // => 'customerID'
-camelCase('HTTPResponseURL', { preserveAcronyms: true });  // => 'httpResponseURL'
-```
-
-**Notes:** Leading punctuation never consumes the first-word position. With `preserveAcronyms: true`, later uppercase acronym tokens retain their spelling; the first word is **always** lowercased.
-
----
-
-### `pascalCase(value, options?)`
-
-Converts words to Pascal case, capitalising each word and removing their joining separators.
-
-Punctuation and outer padding are preserved by default. Set `mode: 'normalize'` to discard separators before joining words. Inputs are not mutated; configuration is validated even for empty input.
-
-**Parameters**
-
-<!-- prettier-ignore -->
-| Parameter | Type | Default | Description |
-| --- | --- | --- | --- |
-| `value` | [`CaseInput`](#caseinput) | — | A primitive string or ordered, dense array of string fragments. Fragments are split using the same rules as strings. |
-| `options?` | [`AcronymOptions`](#acronymoptions) or [`CaseName`](#casename) | `undefined` | Supported word options, or a [legacy source hint](#legacy-source-hints). See [option defaults](#options-and-boundary-rules). |
-
-**Returns:** `string` — The Pascal-case text, preserving punctuation and outer padding by default.
-
-**Errors:** `TypeError` for invalid input, sparse/non-string fragments, invalid options or unsupported option keys. `RangeError` for unknown source hints, invalid modes or malformed locale tags. Getter and proxy-trap errors propagate unchanged.
-
-**Examples**
-
-<!-- prettier-ignore -->
-```javascript
-const { pascalCase } = require('go-strings');
-
-pascalCase('hello world');                                   // => 'HelloWorld'
-pascalCase('getHTTPResponse');                               // => 'GetHttpResponse'
-pascalCase(['customer', 'profile']);                         // => 'CustomerProfile'
-pascalCase('HTTPResponseURL', { preserveAcronyms: true });   // => 'HTTPResponseURL'
-```
-
-**Notes:** Acronyms are normalised by default and preserved only when requested.
-
----
-
-### `snakeCase(value, options?)`
-
-Converts words to lowercase and joins their boundaries with underscores.
-
-Punctuation and outer padding are preserved by default. Set `mode: 'normalize'` to discard separators before joining words. Inputs are not mutated; configuration is validated even for empty input.
-
-**Parameters**
-
-<!-- prettier-ignore -->
-| Parameter | Type | Default | Description |
-| --- | --- | --- | --- |
-| `value` | [`CaseInput`](#caseinput) | — | A primitive string or ordered, dense array of string fragments. Fragments are split using the same rules as strings. |
-| `options?` | [`WordOptions`](#wordoptions) or [`CaseName`](#casename) | `undefined` | Supported word options, or a [legacy source hint](#legacy-source-hints). See [option defaults](#options-and-boundary-rules). |
-
-**Returns:** `string` — The lowercase words joined with underscores, preserving punctuation and outer padding by default.
-
-**Errors:** `TypeError` for invalid input, sparse/non-string fragments, invalid options or unsupported option keys. `RangeError` for unknown source hints, invalid modes or malformed locale tags. Getter and proxy-trap errors propagate unchanged.
-
-**Examples**
-
-<!-- prettier-ignore -->
-```javascript
-const { snakeCase } = require('go-strings');
-
-snakeCase('Hello World');                                    // => 'hello_world'
-snakeCase('XMLHttpRequest');                                 // => 'xml_http_request'
-snakeCase('hello_world-again');                              // => 'hello_world_again'
-snakeCase(' Hello, World ');                                 // => ' hello, world '
-snakeCase('Request (HTTP) Status', { mode: 'normalize' });   // => 'request_http_status'
-snakeCase(['OAuth', 'Token'], { splitCase: false });         // => 'oauth_token'
-snakeCase('version2Value', { splitNumbers: true });          // => 'version_2_value'
-```
-
-**Notes:** Acronym preservation is not applicable and is rejected.
-
----
-
-### `upperSnakeCase(value, options?)`
-
-Converts words to uppercase and joins their boundaries with underscores.
-
-Punctuation and outer padding are preserved by default. Set `mode: 'normalize'` to discard separators before joining words. Inputs are not mutated; configuration is validated even for empty input.
-
-**Parameters**
-
-<!-- prettier-ignore -->
-| Parameter | Type | Default | Description |
-| --- | --- | --- | --- |
-| `value` | [`CaseInput`](#caseinput) | — | A primitive string or ordered, dense array of string fragments. Fragments are split using the same rules as strings. |
-| `options?` | [`WordOptions`](#wordoptions) or [`CaseName`](#casename) | `undefined` | Supported word options, or a [legacy source hint](#legacy-source-hints). See [option defaults](#options-and-boundary-rules). |
-
-**Returns:** `string` — The uppercase words joined with underscores, preserving punctuation and outer padding by default.
-
-**Errors:** `TypeError` for invalid input, sparse/non-string fragments, invalid options or unsupported option keys. `RangeError` for unknown source hints, invalid modes or malformed locale tags. Getter and proxy-trap errors propagate unchanged.
-
-**Examples**
-
-<!-- prettier-ignore -->
-```javascript
-const { upperSnakeCase } = require('go-strings');
-
-upperSnakeCase('customer profile');                  // => 'CUSTOMER_PROFILE'
-upperSnakeCase('XMLHttpRequest');                    // => 'XML_HTTP_REQUEST'
-upperSnakeCase(['http', 'status', 'code']);          // => 'HTTP_STATUS_CODE'
-upperSnakeCase('istanbul izmir', { locale: 'tr' });  // => 'İSTANBUL_İZMİR'
-```
-
-**Notes:** Also commonly called constant case; no duplicate alias is exported.
-
----
-
-### `kebabCase(value, options?)`
-
-Converts words to lowercase and joins their boundaries with hyphens.
-
-Punctuation and outer padding are preserved by default. Set `mode: 'normalize'` to discard separators before joining words. Inputs are not mutated; configuration is validated even for empty input.
-
-**Parameters**
-
-<!-- prettier-ignore -->
-| Parameter | Type | Default | Description |
-| --- | --- | --- | --- |
-| `value` | [`CaseInput`](#caseinput) | — | A primitive string or ordered, dense array of string fragments. Fragments are split using the same rules as strings. |
-| `options?` | [`WordOptions`](#wordoptions) or [`CaseName`](#casename) | `undefined` | Supported word options, or a [legacy source hint](#legacy-source-hints). See [option defaults](#options-and-boundary-rules). |
-
-**Returns:** `string` — The lowercase words joined with hyphens, preserving punctuation and outer padding by default. This is not URL sanitisation.
-
-**Errors:** `TypeError` for invalid input, sparse/non-string fragments, invalid options or unsupported option keys. `RangeError` for unknown source hints, invalid modes or malformed locale tags. Getter and proxy-trap errors propagate unchanged.
-
-**Examples**
-
-<!-- prettier-ignore -->
-```javascript
-const { kebabCase, CASES } = require('go-strings');
-
-kebabCase('hello_world-again');                                    // => 'hello-world-again'
-kebabCase('hello\tworld');                                         // => 'hello-world'
-kebabCase('HELLO_WORLD', CASES.UPPER_SNAKE);                       // => 'hello-world'
-kebabCase('Hello, World!');                                        // => 'hello, world!'
-kebabCase('  Customer.Email Address!  ', { mode: 'normalize' });   // => 'customer-email-address'
-kebabCase("don't panic", { mode: 'normalize' });                   // => 'dont-panic'
-```
-
-**Notes:** This is **not a URL slug sanitiser**, even in normalisation mode.
-
----
-
-### `titleCase(value, options?)`
-
-Converts words to title case, capitalising each word and joining their boundaries with spaces.
-
-Punctuation and outer padding are preserved by default. Set `mode: 'normalize'` to discard separators before joining words. Inputs are not mutated; configuration is validated even for empty input.
-
-**Parameters**
-
-<!-- prettier-ignore -->
-| Parameter | Type | Default | Description |
-| --- | --- | --- | --- |
-| `value` | [`CaseInput`](#caseinput) | — | A primitive string or ordered, dense array of string fragments. Fragments are split using the same rules as strings. |
-| `options?` | [`AcronymOptions`](#acronymoptions) or [`CaseName`](#casename) | `undefined` | Supported word options, or a [legacy source hint](#legacy-source-hints). See [option defaults](#options-and-boundary-rules). |
-
-**Returns:** `string` — The capitalised words joined with spaces. Small words and brand spellings receive no editorial treatment.
-
-**Errors:** `TypeError` for invalid input, sparse/non-string fragments, invalid options or unsupported option keys. `RangeError` for unknown source hints, invalid modes or malformed locale tags. Getter and proxy-trap errors propagate unchanged.
-
-**Examples**
-
-<!-- prettier-ignore -->
-```javascript
-const { titleCase } = require('go-strings');
-
-titleCase('hello_world');                                    // => 'Hello World'
-titleCase('déjà vu');                                        // => 'Déjà Vu'
-titleCase('mañana');                                         // => 'Mañana'
-titleCase('e\u0301cole');                                    // => 'E\u0301cole'
-titleCase("don't stop");                                     // => "Don't Stop"
-titleCase('API response URL', { preserveAcronyms: true });   // => 'API Response URL'
-titleCase('istanbul izmir', { locale: 'tr' });               // => 'İstanbul İzmir'
-```
-
-**Notes:** This is not editorial title casing: small words are not treated specially, and brand-specific spellings are not inferred.
-
----
-
-### `titleKebabCase(value, options?)`
-
-Converts words to title kebab case, capitalising each word and joining their boundaries with hyphens.
-
-Punctuation and outer padding are preserved by default. Set `mode: 'normalize'` to discard separators before joining words. Inputs are not mutated; configuration is validated even for empty input.
-
-**Parameters**
-
-<!-- prettier-ignore -->
-| Parameter | Type | Default | Description |
-| --- | --- | --- | --- |
-| `value` | [`CaseInput`](#caseinput) | — | A primitive string or ordered, dense array of string fragments. Fragments are split using the same rules as strings. |
-| `options?` | [`AcronymOptions`](#acronymoptions) or [`CaseName`](#casename) | `undefined` | Supported word options, or a [legacy source hint](#legacy-source-hints). See [option defaults](#options-and-boundary-rules). |
-
-**Returns:** `string` — The capitalised words joined with hyphens, preserving punctuation and outer padding by default.
-
-**Errors:** `TypeError` for invalid input, sparse/non-string fragments, invalid options or unsupported option keys. `RangeError` for unknown source hints, invalid modes or malformed locale tags. Getter and proxy-trap errors propagate unchanged.
-
-**Examples**
-
-<!-- prettier-ignore -->
-```javascript
-const { titleKebabCase } = require('go-strings');
-
-titleKebabCase('hello world');                                 // => 'Hello-World'
-titleKebabCase('HELLO_WORLD');                                 // => 'Hello-World'
-titleKebabCase('XMLHttpRequest');                              // => 'Xml-Http-Request'
-titleKebabCase('HTTP status ID', { preserveAcronyms: true });  // => 'HTTP-Status-ID'
-```
-
-**Notes:** Also commonly called train case.
-
----
-
-### `caseOf(value)`
-
-Detects the case of a string.
-
-Detection is a heuristic with documented precedence, not strict identifier validation. It ignores outer punctuation and ignores uncased words when comparing letter case; internal separators still affect the classification.
-
-**Parameters**
-
-<!-- prettier-ignore -->
-| Parameter | Type | Description |
-| --- | --- | --- |
-| `value` | `string` | A primitive string; no implicit coercion. |
-
-**Returns:** `DetectedCase | null` — A case name other than `'no'`, or `null` when no cased words are found. Ambiguous patterns return `'mixed'`.
-
-**Errors:** `TypeError` for non-string input. Empty or uncased text returns `null`; mixed casing returns [`CASES.MIXED`](#cases).
-
-**Examples**
-
-<!-- prettier-ignore -->
-```javascript
-const { caseOf, CASES } = require('go-strings');
-
-caseOf('helloWorld');          // => CASES.CAMEL
-caseOf('XMLHttpRequest');      // => CASES.PASCAL
-caseOf('HELLO_WORLD');         // => CASES.UPPER_SNAKE
-caseOf('Hello-World');         // => CASES.TITLE_KEBAB
-caseOf('Hello, world!');       // => CASES.SENTENCE
-caseOf('Hello world WRONG');   // => CASES.MIXED
-caseOf('İstanbul');            // => CASES.TITLE
-caseOf('');                    // => null
-caseOf('123');                 // => null
-caseOf('123Hello');            // => CASES.CAMEL
-caseOf('123Hello World');      // => CASES.MIXED
-caseOf('안녕 세계');           // => null
-```
-
-Detection is a heuristic for the case patterns below. It ignores outer punctuation. Uncased words supply no casing evidence, but separators between them still affect naming structure. Digits contribute no lowercase or uppercase evidence and can create a number-to-uppercase boundary in a joined word. A capitalised word starts with an uppercase or titlecase code point and has no subsequent uppercase or titlecase code points.
-
-Precedence:
-
-1. No recognised words with Unicode lowercase, uppercase, or titlecase letter properties: `null`.
-2. Homogeneous internal underscore runs: `SNAKE` for lowercase words, `UPPER_SNAKE` for uppercase words, otherwise `MIXED`. Homogeneous hyphen runs: `KEBAB` for lowercase words or `TITLE_KEBAB` for capitalised words, otherwise `MIXED`. Combining these naming separators with another internal separator produces `MIXED`.
-3. All cased words are lowercase or uppercase: `LOWER` or `UPPER`.
-4. A single joined word with recognised capitalisation transitions: `CAMEL` or `PASCAL`.
-5. All cased words are capitalised: `TITLE`. Otherwise, a capitalised first cased word followed only by lowercase cased words: `SENTENCE`.
-6. Anything else with cased words: `MIXED`.
-
-Thus `hello` is `LOWER`, `HELLO` is `UPPER`, and `Hello` is `TITLE`, not `CAMEL`, `UPPER_SNAKE`, or `PASCAL`. Uppercase kebab (`HELLO-WORLD`) and title snake (`Hello_World`) have no dedicated constants and are `MIXED`. A standalone Unicode titlecase letter such as `ǅ` is `TITLE`, not `UPPER`.
-
-**Notes:** Every relevant word is checked before returning a classification.
-
----
-
-### `convertCase(value, targetCase, options?)`
-
-Converts text to the requested case.
-
-Word targets accept strings or string fragments. [`CASES.LOWER`](#cases), [`CASES.UPPER`](#cases) and [`CASES.SENTENCE`](#cases) require primitive strings. Options follow the selected converter; [`CASES.MIXED`](#cases) is not a conversion target. Inputs are not mutated.
-
-**Parameters**
-
-<!-- prettier-ignore -->
-| Parameter | Type | Default | Description |
-| --- | --- | --- | --- |
-| `value` | [`CaseInput`](#caseinput) | — | A primitive string or ordered, dense array of string fragments. Fragments are split using the same rules as strings. Text targets require a string. |
-| `targetCase` | [`TargetCase`](#targetcase) | — | A conversion target from [`CASES`](#cases); [`CASES.MIXED`](#cases) is excluded. |
-| `options?` | [`LocaleOptions`](#localeoptions), [`SentenceOptions`](#sentenceoptions), [`WordOptions`](#wordoptions), [`AcronymOptions`](#acronymoptions) or [`CaseName`](#casename) | `undefined` | Options accepted by the selected target. Valid string source hints are ignored on text targets. See [option defaults](#options-and-boundary-rules). |
-
-**Returns:** `string` — The selected converter’s result, using its input, option and formatting rules.
-
-**Errors:** `TypeError` for a non-string target, invalid input or invalid/unsupported options. `RangeError` for an unknown or non-convertible target, unknown source hint, invalid mode or malformed locale tag. Target validation precedes source-hint validation; getter and proxy-trap errors propagate unchanged.
-
-**Examples**
-
-<!-- prettier-ignore -->
-```javascript
-const { convertCase, CASES } = require('go-strings');
-
-convertCase('XMLHttpRequest', CASES.SNAKE);                      // => 'xml_http_request'
-convertCase(['customer', 'profile'], CASES.CAMEL);               // => 'customerProfile'
-convertCase('hello_world', CASES.TITLE_KEBAB);                   // => 'Hello-World'
-convertCase('HelloWorld', CASES.LOWER);                          // => 'helloworld'
-convertCase('HTTPStatusCode', CASES.NO);                         // => 'http status code'
-convertCase('HELLO_WORLD', CASES.KEBAB, CASES.UPPER_SNAKE);      // => 'hello-world'
-convertCase('user.email', CASES.CAMEL, { mode: 'normalize' });   // => 'userEmail'
-convertCase(
-  'customerHTTPStatus',
-  CASES.SENTENCE,
-  { splitWords: true, preserveAcronyms: true }
-);                                                               // => 'Customer HTTP status'
-convertCase('I', CASES.LOWER, { locale: 'tr' });                 // => 'ı'
-```
-
-String source hints are validated but ignored on text targets, exactly as before. Options objects are forwarded, so irrelevant flags are rejected by the selected converter rather than silently ignored. An unknown or non-target case is rejected before source-hint validation, because no converter can be selected for it.
-
-**Notes:** `NO` and other word targets accept strings or string fragments. `LOWER`, `UPPER`, and `SENTENCE` require strings. `MIXED` is never a conversion target.
-
-## Constants
-
-### `CASES`
-
-Frozen object of case-name strings for conversion targets, source hints and detection results. Every member is a read-only string value. All values can serve as legacy source hints; conversion and detection use the subsets described below.
-
-**Type:** the read-only literal object exported as [`CASES`](#cases).
-
-**Value:** Frozen case-name strings; all members and their values are listed below.
-
-<!-- prettier-ignore -->
-| Member | Value | Meaning |
-| --- | --- | --- |
-| `CASES.LOWER` | `'lower'` | Lowercase text; a text-conversion target and detection result. |
-| `CASES.NO` | `'no'` | Lowercase words joined with spaces; a conversion target and source hint, never a detection result. |
-| `CASES.UPPER` | `'upper'` | Uppercase text; a text-conversion target and detection result. |
-| `CASES.CAMEL` | `'camel'` | Lowercase first word followed by capitalised words without joining separators. |
-| `CASES.PASCAL` | `'pascal'` | Capitalised words without joining separators. |
-| `CASES.SNAKE` | `'snake'` | Lowercase words joined with underscores. |
-| `CASES.UPPER_SNAKE` | `'upper_snake'` | Uppercase words joined with underscores. |
-| `CASES.KEBAB` | `'kebab'` | Lowercase words joined with hyphens. |
-| `CASES.TITLE` | `'title'` | Capitalised words joined with spaces. |
-| `CASES.TITLE_KEBAB` | `'title_kebab'` | Capitalised words joined with hyphens. |
-| `CASES.SENTENCE` | `'sentence'` | Sentence-formatted text; a text-conversion target and detection result. |
-| `CASES.MIXED` | `'mixed'` | Mixed or unclassified casing; a detection result and source hint, never a conversion target. |
-
-[`CASES.NO`](#cases) is a conversion target/source hint, not a detection result: ordinary no-case output is classified as [`CASES.LOWER`](#cases). [`CASES.MIXED`](#cases) is a detection result/source hint, not a target. The CommonJS export object itself is not frozen; this guarantee applies to the [`CASES`](#cases) object.
-
-**Examples**
-
-<!-- prettier-ignore -->
-```javascript
-const { CASES } = require('go-strings');
-
-Object.isFrozen(CASES);        // => true
-CASES.NO;                      // => 'no'
-```
-
-## Options and boundary rules
-
-<!-- prettier-ignore -->
-| Option | Default | Supported operations |
-| --- | --- | --- |
-| `mode: 'preserve' \| 'normalize'` | `'preserve'` | All word converters; word-mode sentence. |
-| `splitCase: boolean` | `true` | Word converters, [`splitWords`](#splitwordsvalue-options), word-mode sentence. |
-| `splitNumbers: boolean` | `false` | Word converters, [`splitWords`](#splitwordsvalue-options), word-mode sentence. |
-| `preserveAcronyms: boolean` | `false` | Camel, Pascal, title, title-kebab; word-mode sentence. |
-| `locale: string \| readonly string[]` | No locale | All converters except [`splitWords`](#splitwordsvalue-options) and [`caseOf`](#caseofvalue). |
-| `splitWords: boolean` | `false` | [`sentenceCase`](#sentencecasevalue-options) only. |
-
-[`caseOf`](#caseofvalue) has no configuration. The options-container check uses `Object.prototype.toString`, which may read an own or inherited `Symbol.toStringTag` and propagate a getter or proxy error before option-field validation. This tag-based check is not an unspoofable native-brand test. After that check, option fields are read from own properties, never mutated; inherited option fields are ignored. The key list is captured once, and ownership is checked when each key is processed, before checking whether it is supported. A key deleted by an earlier getter or reported by a proxy without an own property is ignored; unsupported keys still present as own properties are rejected without reading their values. Explicit `undefined` on a supported field uses its default. Unknown keys, unsupported flags, wrong types, and invalid configurations fail even on empty input. Accessors may execute user code; errors thrown by callers propagate unchanged.
-
-### Preservation versus normalisation
-
-**Preserve:** replace a separator run only when it consists entirely of ECMAScript whitespace, underscores or ASCII hyphens, and sits directly between two words. Keep all other punctuation and outer padding verbatim. This retains the original `snakeCase(' Hello, World ') === ' hello, world '` behaviour.
-
-**Normalize:** discard non-word separator text, outer padding, emoji, and orphan combining marks. Join every word with the requested output delimiter. Remove internal straight/curly apostrophes without creating a new boundary (`don't` becomes `dont`). Preserve Unicode letters, numbers, attached combining marks, and in-word join controls. Normalisation is neither transliteration nor NFC/NFD normalisation.
-
-Normalised output can start with digits, contain non-ASCII text or join controls, and collide with output from other inputs. It is **not** proof of a valid programming identifier, safe URL/path, or unique name.
-
-### Capitalization and numbers
-
-Default boundaries are lowercase-to-uppercase, number-to-uppercase, and acronym-to-capitalised-word transitions. `XMLHttpRequest` splits into `XML`, `Http`, `Request`; `HTTP2Server` splits into `HTTP2`, `Server`. Set `splitCase: false` to keep internal capitals together.
-
-`splitNumbers: true` independently splits both letter-to-number and number-to-letter transitions, including uncased scripts and Unicode numeric characters. Number runs stay together. Combining marks remain attached to the preceding base.
-
-<!-- prettier-ignore -->
-```javascript
-const { splitWords } = require('go-strings');
-
-splitWords('version2Value');                           // => ['version2', 'Value']
-splitWords('version2Value', { splitNumbers: true });   // => ['version', '2', 'Value']
-splitWords('版本2名称', { splitNumbers: true });       // => ['版本', '2', '名称']
-splitWords('AⅣB', { splitNumbers: true });             // => ['A', 'Ⅳ', 'B']
-```
-
-### Acronyms
-
-A preserved acronym is an input token with at least two Unicode uppercase cased characters and no lowercase/titlecase characters. Numbers and marks may accompany them. Lowercase `api` is not automatically recognised as `API`, and mixed-case `OAuth` is not a preserved acronym. In all-uppercase prose, every qualifying token will be preserved; enable this option deliberately.
-
-Preservation happens after boundary selection and any normalisation. Camel conversion always lowercases the initial word to retain a lower-camel prefix.
-
-### Locales and Unicode
-
-Without a locale, use JavaScript's ordinary Unicode casing, independent of the host's language setting. With an explicit locale, the function calls `Intl.getCanonicalLocales` and throws `TypeError` if that method is unavailable. Empty and sparse locale arrays are rejected. Locale and fragment-array lengths are read once and must be valid non-negative integer array lengths. Malformed proxy lengths are rejected without coercion. Case mapping uses the first locale in a nonempty array and follows native string-casing behaviour.
-
-Case mapping can expand characters and is not reversible. Words include Unicode letters/numbers with combining marks and join controls. No natural-language dictionary segmentation, full grapheme editing, transliteration, or automatic locale inference is attempted.
-
-## Legacy source hints
-
-For word converters and [`convertCase`](#convertcasevalue-targetcase-options), a [`CASES`](#cases) string may replace the options object. It is a splitting hint, not a validation assertion.
-
-No hint, `CAMEL`, `PASCAL`, and `MIXED` map to `splitCase: true`; every other hint (including `NO`) maps to `splitCase: false`. Number splitting stays off, punctuation is preserved, and locale/acronym options keep their defaults. Use an options object for explicit control; do not combine positional hints and another options argument.
-
-<!-- prettier-ignore -->
-```javascript
-const { kebabCase, CASES } = require('go-strings');
-
-kebabCase('iPhone Charger');                         // => 'i-phone-charger'
-kebabCase('iPhone Charger', CASES.TITLE);            // => 'iphone-charger'
-kebabCase('iPhone Charger', { splitCase: false });   // => 'iphone-charger'
-kebabCase('XMLHttpRequest', CASES.PASCAL);           // => 'xml-http-request'
-```
-
-## String fragments
-
-Arrays are ordered string fragments, not necessarily pre-tokenised words. Every fragment follows the same rules as strings. Adjacent word fragments add a boundary; adjacent separator fragments combine. Empty strings are skipped, and the input is never mutated. Use `splitCase: false` when a fragment's internal capitals should stay together.
-
-<!-- prettier-ignore -->
-```javascript
-const { snakeCase } = require('go-strings');
-
-snakeCase(['hello', 'world']);                         // => 'hello_world'
-snakeCase(['hello', '', 'world']);                     // => 'hello_world'
-snakeCase(['hello', ', ', 'world']);                   // => 'hello, world'
-snakeCase(['hello', '_', '-', 'world']);               // => 'hello_world'
-snakeCase(['XMLHttpRequest']);                         // => 'xml_http_request'
-snakeCase(['OAuth', 'Token'], { splitCase: false });   // => 'oauth_token'
-snakeCase([]);                                         // => ''
-snakeCase(['', '']);                                   // => ''
-```
-
-Non-string elements, nested arrays, and sparse arrays throw rather than silently losing data. Frozen and cross-realm arrays are accepted. Array accessor errors propagate. If an option getter deletes a later own option, the removed field is ignored rather than falling through to an inherited value or getter.
-
-Conversion is not guaranteed reversible or universally idempotent. Joining words can erase boundaries, especially between adjacent acronyms/single letters; retain original fragments when those boundaries matter.
-
-## Composing realistic labels
-
-Use the splitter when an application needs its own vocabulary without changing the library's casing policy:
-
-<!-- prettier-ignore -->
-```javascript
-const { lowerCase, capitalise, splitWords } = require('go-strings');
-
-const abbreviations = new Set(['HTTP', 'API', 'URL']);
-const label = capitalise(
-  splitWords('customerHTTPStatus')
-    .map(word => abbreviations.has(word) ? word : lowerCase(word))
-    .join(' ')
-);
-label;                                       // => 'Customer HTTP status'
-```
-
-When preservation of existing uppercase input is sufficient, the built-in word-aware sentence mode is simpler:
-
-<!-- prettier-ignore -->
-```javascript
-const { capitalise, sentenceCase, noCase } = require('go-strings');
-
-sentenceCase(
-  'customerHTTPStatus',
-  { splitWords: true, preserveAcronyms: true }
-);                                           // => 'Customer HTTP status'
-capitalise(noCase('customerSupportEmail'));  // => 'Customer support email'
-```
-
-## Casing callbacks
-
-Use a unary wrapper when passing a casing function to `array.map`. Text operations accept locale options, while word operations accept conversion options or source hints; the callback index is not a valid options argument. Configuration validation rejects accidental indices.
-
-```javascript
-const { lowerCase, camelCase } = require('go-strings');
-
-const names = ['hello world', 'customer profile'].map((value) => camelCase(value));
-const lowered = ['HELLO', 'WORLD'].map((value) => lowerCase(value));
-```
-
-The public API does not include `lowerFirst`, `upperFirst`, `isCase`, slugification or object-key conversion.
-
-## Casing errors
-
-Where string input is required, only primitive strings are accepted. Boxed strings, null, numbers and arbitrary objects are not coerced. Wrong input/options types throw `TypeError`; unknown case names, invalid modes and malformed locale tags throw `RangeError`.
-
-<!-- prettier-ignore -->
-```javascript
-const { lowerCase, sentenceCase, snakeCase, titleCase, splitWords, caseOf, convertCase, CASES } = require('go-strings');
-
-lowerCase(42);                               // => throws TypeError
-snakeCase(['hello', null]);                  // => throws TypeError
-caseOf(null);                                // => throws TypeError
-snakeCase('', 'unknown');                    // => throws RangeError
-snakeCase('', { mode: 'strip' });            // => throws RangeError
-snakeCase('', { splitNumbers: 1 });          // => throws TypeError
-snakeCase('', { splitNubmers: true });       // => throws TypeError
-snakeCase('', { preserveAcronyms: true });   // => throws TypeError
-splitWords('', { locale: 'tr' });            // => throws TypeError
-sentenceCase('', { mode: 'normalize' });     // => throws TypeError
-titleCase('', { locale: [] });               // => throws TypeError
-titleCase('', { locale: 'not_a_locale' });   // => throws RangeError
-convertCase('hello', CASES.MIXED);           // => throws RangeError
-convertCase(['hello'], CASES.LOWER);         // => throws TypeError
-```
-
-Ordinary empty input is valid. Uncased/empty detection returns `null`; mixed casing returns [`CASES.MIXED`](#cases), not an exception.
-
 ## Casing TypeScript contracts
 
-Root declarations include input/case types, [`DetectedCase`](#detectedcase), [`SplitOptions`](#splitoptions), [`LocaleOptions`](#localeoptions), [`WordOptions`](#wordoptions), [`AcronymOptions`](#acronymoptions), and the discriminated [`SentenceOptions`](#sentenceoptions). Target-specific dispatcher overloads check input and option combinations. Known flags belonging to another converter are rejected even when passed through a named options variable, not just an inline object. Sentence configurations retain weak-type checks: primitives and unrelated values with no supported settings (including ordinary arrays and callables) are rejected during type checking rather than accepted and then rejected by the runtime. Use a unary wrapper for callbacks such as `values.map(value => sentenceCase(value))`; the numeric map index is not a configuration object.
+Root declarations include input/case types, [`DetectedCase`](#detectedcase), [`SplitOptions`](#splitoptions), [`LocaleOptions`](#localeoptions), [`WordOptions`](#wordoptions), [`AcronymOptions`](#acronymoptions), and the discriminated [`SentenceOptions`](#sentenceoptions). Target-specific dispatcher overloads check input and option combinations. Sentence configurations retain weak-type checks for primitives and unrelated values with no supported settings, including ordinary arrays and callables. Use a unary wrapper such as `values.map(value => sentenceCase(value))` to pass only the value to `sentenceCase`.
 
-Supported optional fields explicitly include `undefined`, matching runtime defaulting under either setting of `exactOptionalPropertyTypes`. This does not make unsupported keys legal: runtime validation still rejects them, even when their value is `undefined`.
+TypeScript checks known casing flags even on named options variables. Supported optional fields accept explicit `undefined` under either setting of `exactOptionalPropertyTypes` and use the default at runtime. With that setting off, TypeScript can also accept `undefined` for an unsupported flag declared as `?: never`. Runtime validation rejects unsupported own keys, including those set to `undefined`.
 
 Use a configuration type appropriate to the function. A broadly annotated [`AcronymOptions`](#acronymoptions) variable can contain `preserveAcronyms`, so it cannot be passed to [`snakeCase`](#snakecasevalue-options); use [`WordOptions`](#wordoptions) or select the supported fields instead. This deliberately tightens the declaration contract without changing JavaScript behaviour. The exported options interfaces remain composable.
 
@@ -2380,16 +2440,4 @@ Union of known casing option keys, including the `splitWords` option.
 
 Type constraint forbidding known casing flags outside the selected options profile.
 
-The declaration helper [`SupportedOptions<T>`](#supportedoptionst) rejects known flags from other option profiles. It is not a runtime validator. The [`convertCase`](#convertcasevalue-targetcase-options) overloads distinguish acronym-capable word targets, other word targets, sentence mode and the general string-input/locale-only form.
-
-## Casing performance
-
-ASCII inputs that need splitting use a dedicated scanner that recognizes words and
-capitalisation/number boundaries in one pass. Non-ASCII inputs and calls with splitting
-disabled retain the native Unicode matcher. Case detection
-aggregates evidence without intermediate filter/map/slice arrays; rendering avoids
-the parts array, and [`splitWords`](#splitwordsvalue-options) builds its result in one pass. No input or options
-cache is used, and the public API, validation, locale behaviour and declared Node
-floor are unchanged.
-
-Measure casing on the current package and your intended workload. See [Performance](../README.md#performance) for allocation and runtime considerations and the benchmark workflow.
+The declaration helper [`SupportedOptions<T>`](#supportedoptionst) marks known flags from other option profiles as `?: never`. The [`convertCase`](#convertcasevalue-targetcase-options) overloads distinguish acronym-capable word targets, other word targets, sentence mode and the general string-input/locale-only form.

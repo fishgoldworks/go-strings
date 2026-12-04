@@ -5,10 +5,11 @@ const scan = require('./internal/scan');
 const { allMatches } = require('./internal/matches');
 
 /**
- * Returns all distinct matched substrings in position order, including different overlapping
- * spans.
+ * Returns the text of each distinct matched span in position order. Equal text at different
+ * positions is retained.
  *
- * Identical spans are deduplicated; ordering is by start, then longest first.
+ * Each target contributes a non-overlapping scan. Identical spans are deduplicated. Ordering
+ * is by start, then longest first.
  *
  * @param {import('../index.js').StringInput} str The primitive string or genuine boxed `String` to read. Other values
  * are not coerced.

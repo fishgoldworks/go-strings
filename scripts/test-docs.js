@@ -109,8 +109,8 @@ test('constant references require accurate member values and checked examples', 
     '',
     '**Value:** Readonly case names.',
     '',
-    "| `CASES.LOWER` | `'lower'` | Lowercase. |",
-    "| `CASES.MIXED` | `'mixed'` | Mixed casing. |",
+    '| <a name="cases-lower"></a>`CASES.LOWER` | `\'lower\'` | Lowercase | `hello world` |',
+    '| <a name="cases-mixed"></a>`CASES.MIXED` | `\'mixed\'` | Mixed case (detection) | `hello_World` |',
     '',
     '**Examples**',
     '',
@@ -121,9 +121,30 @@ test('constant references require accurate member values and checked examples', 
     ''
   ].join('\n');
 
-  assert.doesNotThrow(() => render.summary(documented, api));
-  assert.throws(() => render.summary(documented.replace(/^\| `CASES.LOWER`.*\n/m, ''), api), /constant member/i);
+  assert.equal(
+    render.summary(documented, api),
+    [
+      '### Constants',
+      '',
+      '| API | Description |',
+      '| --- | --- |',
+      '| [`CASES`](docs/API.md#cases) | Frozen case names. |',
+      '',
+      '**Members**',
+      '',
+      '| Member | Description | Example |',
+      '| --- | --- | --- |',
+      '| `CASES.LOWER` | Lowercase | `hello world` |',
+      '| `CASES.MIXED` | Mixed case (detection) | `hello_World` |'
+    ].join('\n')
+  );
+  assert.throws(() => render.summary(documented.replace(/^\| .*?`CASES.LOWER`.*\n/m, ''), api), /constant member/i);
+  assert.throws(
+    () => render.summary(documented.replace('<a name="cases-lower"></a>', ''), api),
+    /constant member anchor/i
+  );
   assert.throws(() => render.summary(documented.replace("`'lower'`", "`'wrong'`"), api), /constant value/i);
+  assert.throws(() => render.summary(documented.replace('`hello world`', ''), api), /constant member example/i);
   assert.throws(() => render.summary(documented.replace("// => 'lower'", ''), api), /checked example/i);
 });
 
@@ -147,7 +168,7 @@ test('browser download links and script tags select the exact package version', 
   try {
     const root = path.resolve(__dirname, '..');
 
-    for (const file of ['README.md', 'docs/API.md', 'CHANGELOG.md', 'MIGRATION.md', 'LICENSE.md', 'package.json']) {
+    for (const file of ['README.md', 'docs/API.md', 'CHANGELOG.md', 'LICENSE.md', 'package.json']) {
       const destination = path.join(directory, file);
 
       fs.mkdirSync(path.dirname(destination), { recursive: true });
@@ -238,24 +259,42 @@ test('both documents are generated and checked without writes, including cross-d
   }
 });
 
-test('link checking covers shipped migration and changelog links and requires the notices on disk', () => {
+test('link checking covers shipped changelog links and requires the notices on disk', () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'go-strings-consumer-links-'));
 
   try {
     fs.mkdirSync(path.join(directory, 'docs'));
-    fs.writeFileSync(path.join(directory, 'README.md'), '# Go Strings\n\n[Notices](THIRD-PARTY-NOTICES.md)\n');
-    fs.writeFileSync(path.join(directory, 'docs/API.md'), '# API\n\n## Example\n');
-    fs.writeFileSync(path.join(directory, 'MIGRATION.md'), '[Example](docs/API.md#example)\n');
-    fs.writeFileSync(path.join(directory, 'CHANGELOG.md'), '[Migration](MIGRATION.md)\n');
+    fs.writeFileSync(
+      path.join(directory, 'README.md'),
+      '# Go Strings\n\n[Notices](THIRD-PARTY-NOTICES.md)\n\n- [`CASES.LOWER`](docs/API.md#cases-lower)\n'
+    );
+    const api = [
+      '# API',
+      '',
+      '## Example',
+      '',
+      '| Member | Value |',
+      '| --- | --- |',
+      '| <a name="cases-lower"></a>`CASES.LOWER` | `\'lower\'` |',
+      ''
+    ].join('\n');
+
+    fs.writeFileSync(path.join(directory, 'docs/API.md'), api);
+    const changelog = path.join(directory, 'CHANGELOG.md');
+
+    fs.writeFileSync(changelog, '[Example](docs/API.md#example)\n');
 
     assert.throws(() => render.validateLinks(directory), /THIRD-PARTY-NOTICES\.md/);
     fs.writeFileSync(path.join(directory, 'THIRD-PARTY-NOTICES.md'), '# Third-party notices\n');
     assert.doesNotThrow(() => render.validateLinks(directory));
-    fs.writeFileSync(path.join(directory, 'MIGRATION.md'), '[Example](docs/API.md#missing)\n');
-    assert.throws(() => render.validateLinks(directory), /Missing documentation heading: docs\/API\.md#missing/);
-    fs.writeFileSync(path.join(directory, 'MIGRATION.md'), '[Example](docs/API.md#example)\n');
-    fs.writeFileSync(path.join(directory, 'CHANGELOG.md'), '[Migration](missing.md)\n');
-    assert.throws(() => render.validateLinks(directory), /CHANGELOG\.md -> missing\.md/);
+    assert.throws(
+      () => render.validateLinks(directory, { 'docs/API.md': api.replace('<a name="cases-lower"></a>', '') }),
+      /documentation anchor: docs\/API\.md#cases-lower/
+    );
+    fs.writeFileSync(changelog, '[Example](docs/API.md#missing)\n');
+    assert.throws(() => render.validateLinks(directory), /documentation anchor: docs\/API\.md#missing/);
+    fs.writeFileSync(changelog, '[Migration](MIGRATION.md)\n');
+    assert.throws(() => render.validateLinks(directory), /CHANGELOG\.md -> MIGRATION\.md/);
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
   }

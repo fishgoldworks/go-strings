@@ -20,6 +20,7 @@ temp/
 
 # Historical records and third-party material
 /LICENSE.md
+/THIRD-PARTY-NOTICES.md
 
 # Editor and operating-system files
 .DS_Store

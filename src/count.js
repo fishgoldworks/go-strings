@@ -5,10 +5,10 @@ const scan = require('./internal/scan');
 const { allMatches } = require('./internal/matches');
 
 /**
- * Counts distinct literal or regular-expression matches, including different overlapping spans.
+ * Counts distinct spans from a non-overlapping scan of each target.
  *
- * Identical spans are deduplicated; different overlaps count separately and can exceed selected
- * edits.
+ * Different overlapping spans from separate targets count separately. Identical spans count
+ * once. The count can exceed the number of selected replacements.
  *
  * @param {import('../index.js').StringInput} str The primitive string or genuine boxed `String` to read. Other values
  * are not coerced.
@@ -23,7 +23,7 @@ const { allMatches } = require('./internal/matches');
  * @throws {RangeError} If a supplied position is not a finite safe integer. Also thrown for an
  * invalid numeric target-array length.
  * @example
- * strings.count('one two one', 'one');   // => 2
+ * strings.count('cat dog cat', 'cat');   // => 2
  * @see
  * https://github.com/fishgoldworks/go-strings/blob/master/docs/API.md#countstr-targets-fromindex
  */

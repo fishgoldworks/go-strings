@@ -4,10 +4,10 @@ const validate = require('./internal/validation');
 const { allMatches } = require('./internal/matches');
 
 /**
- * Returns all distinct literal or regular-expression matches in position order, including
- * different overlapping spans.
+ * Returns matches in position order. Each target contributes a non-overlapping scan, and
+ * matches at the same span appear once.
  *
- * Identical spans are deduplicated; ordering is by start, then longest first.
+ * Matches from separate targets can overlap. Ordering is by start, then longest first.
  *
  * @param {import('../index.js').StringInput} str The primitive string or genuine boxed `String` to read. Other values
  * are not coerced.

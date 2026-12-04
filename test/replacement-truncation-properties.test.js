@@ -8,7 +8,7 @@ function random(seed) {
   return (max) => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
 
-    return seed % max;
+    return Math.floor((seed / 0x100000000) * max);
   };
 }
 
@@ -82,6 +82,7 @@ test('4,000 separator truncations match a full-segmentation boundary oracle', (t
   const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
   const atoms = ['a', ',', ' ', '👩🏽‍💻', 'e\u0301', '😀', '\r\n', 'b'];
   const seps = [',', ', ', ' ', /(?:)/, /\s+/, /\u0301/, /(?<=a),/, '\ude00'];
+  const testedOptions = new Set();
 
   for (let n = 0; n < 4000; n++) {
     const text = Array.from({ length: rand(14) }, () => atoms[rand(atoms.length)]).join('');
@@ -127,7 +128,13 @@ test('4,000 separator truncations match a full-segmentation boundary oracle', (t
       expected,
       JSON.stringify({ text, limit, unit, separator: String(separator) })
     );
+    testedOptions.add(JSON.stringify([unit, suffix, String(separator)]));
   }
 
+  assert.equal(
+    testedOptions.size,
+    4 * seps.length,
+    'Every unit, suffix and separator combination must reach the oracle'
+  );
   t.diagnostic('4000 full-segmentation separator-boundary comparisons');
 });

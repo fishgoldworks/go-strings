@@ -41,8 +41,8 @@ function normalizeRules(rules) {
 }
 
 /**
- * Applies replacement rules from left to right, choosing the longest match at each position
- * and then the earliest rule for equal spans.
+ * Applies replacement rules from left to right, taking the longest match found at each position
+ * and using the earliest rule for equal spans.
  *
  * Rules are validated and snapshotted before callbacks. Equal spans prefer the first rule; losing
  * callbacks are not called.
@@ -56,7 +56,8 @@ function normalizeRules(rules) {
  * are not coerced.
  * @param {readonly import('../index.js').ReplacementRule[] | readonly import('../index.js').CaptureReplacementRule[]} rules A dense array of
  * rules with own `target` and `replacement` fields. Targets are scalar literals or genuine
- * regexes; unknown own rule fields are rejected.
+ * regexes. An explicit `undefined` replacement becomes `'undefined'` when selected. Unknown
+ * own rule fields are rejected.
  * @param {number | import('../index.js').ReplacementOptions} [positionOrOptions] A position or options record. Defaults:
  * `fromIndex = 0` and `includeCaptures = false`. Unknown own keys are rejected.
  * @returns {string} The input with selected matches replaced; unchanged when no rule matches.

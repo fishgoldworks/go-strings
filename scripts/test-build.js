@@ -22,8 +22,8 @@ function fixture(run) {
       'README.md',
       'docs',
       'CHANGELOG.md',
-      'MIGRATION.md',
-      'LICENSE.md'
+      'LICENSE.md',
+      'THIRD-PARTY-NOTICES.md'
     ]) {
       fs.cpSync(path.join(root, file), path.join(directory, file), { recursive: true });
     }
@@ -321,18 +321,20 @@ for (const kind of ['file', 'dir']) {
     }));
 }
 
-test('freshness rejects an obsolete regular file with an actionable inventory error', () =>
+test('build omits the migration guide and freshness rejects it as obsolete output', () =>
   fixture((directory, build) => {
+    const obsolete = path.join(directory, 'package/MIGRATION.md');
     const initial = build();
 
     assert.equal(initial.status, 0, initial.stderr);
-    fs.writeFileSync(path.join(directory, 'package/obsolete.js'), '// old output\n');
+    assert.equal(fs.existsSync(obsolete), false, 'The migration guide must stay out of the consumer package');
+    fs.writeFileSync(obsolete, '# Obsolete migration guide\n');
     const result = build('', ['--check']);
 
     assert.ifError(result.error);
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /obsolete/);
-    assert.ok(fs.existsSync(path.join(directory, 'package/obsolete.js')));
+    assert.ok(fs.existsSync(obsolete));
   }));
 
 test('standalone package verification rejects stale output instead of approving its own old snapshot', () =>

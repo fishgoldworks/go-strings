@@ -138,10 +138,10 @@ declare namespace strings {
   function contains(str: StringInput, target: SearchTarget, fromIndex?: number): boolean;
 
   /**
-   * Counts distinct literal or regular-expression matches, including different overlapping spans.
+   * Counts distinct spans from a non-overlapping scan of each target.
    *
-   * Identical spans are deduplicated; different overlaps count separately and can exceed selected
-   * edits.
+   * Different overlapping spans from separate targets count separately. Identical spans count
+   * once. The count can exceed the number of selected replacements.
    *
    * @param {StringInput} str The primitive string or genuine boxed `String` to read. Other values
    * are not coerced.
@@ -156,7 +156,7 @@ declare namespace strings {
    * @throws {RangeError} If a supplied position is not a finite safe integer. Also thrown for an
    * invalid numeric target-array length.
    * @example
-   * strings.count('one two one', 'one');   // => 2
+   * strings.count('cat dog cat', 'cat');   // => 2
    * @see
    * https://github.com/fishgoldworks/go-strings/blob/master/docs/API.md#countstr-targets-fromindex
    */
@@ -182,10 +182,11 @@ declare namespace strings {
   function find(str: StringInput, target: SearchTarget, fromIndex?: number): string | undefined;
 
   /**
-   * Returns all distinct matched substrings in position order, including different overlapping
-   * spans.
+   * Returns the text of each distinct matched span in position order. Equal text at different
+   * positions is retained.
    *
-   * Identical spans are deduplicated; ordering is by start, then longest first.
+   * Each target contributes a non-overlapping scan. Identical spans are deduplicated. Ordering
+   * is by start, then longest first.
    *
    * @param {StringInput} str The primitive string or genuine boxed `String` to read. Other values
    * are not coerced.
@@ -351,9 +352,9 @@ declare namespace strings {
   function remove(str: StringInput, target: SearchTarget, fromIndex?: number): string;
 
   /**
-   * Removes every matched span, combining overlapping spans so each character is removed once.
+   * Removes the union of matched spans from a non-overlapping scan of each target.
    *
-   * Removal uses the union of spans; zero-width matches remove no characters.
+   * Matches from separate targets can overlap. Zero-width matches remove no characters.
    *
    * @param {StringInput} str The primitive string or genuine boxed `String` to read. Other values
    * are not coerced.
@@ -560,10 +561,11 @@ declare namespace strings {
   ): string;
 
   /**
-   * Replaces matches from left to right, preferring the longest match at each position and skipping
-   * overlaps.
+   * Replaces matches from left to right, taking the longest match found at each position and
+   * skipping later matches that overlap it.
    *
-   * Matches use original-input positions; inserted text is not scanned again.
+   * Each target contributes a non-overlapping scan. Regex alternatives and quantifiers follow
+   * native JavaScript rules. Matches use original-input positions. Inserted text is not scanned again.
    *
    * Replacement text is literal. Callbacks receive original-input coordinates with the normalised
    * input as `this`; their results use `String(value)`. No callback or conversion runs without a
@@ -607,10 +609,11 @@ declare namespace strings {
   ): string;
 
   /**
-   * Replaces matches from left to right, preferring the longest match at each position and skipping
-   * overlaps.
+   * Replaces matches from left to right, taking the longest match found at each position and
+   * skipping later matches that overlap it.
    *
-   * Matches use original-input positions; inserted text is not scanned again.
+   * Each target contributes a non-overlapping scan. Regex alternatives and quantifiers follow
+   * native JavaScript rules. Matches use original-input positions. Inserted text is not scanned again.
    *
    * Replacement text is literal. Callbacks receive original-input coordinates with the normalised
    * input as `this`; their results use `String(value)`. No callback or conversion runs without a
@@ -646,10 +649,11 @@ declare namespace strings {
   ): string;
 
   /**
-   * Replaces matches from left to right, preferring the longest match at each position and skipping
-   * overlaps.
+   * Replaces matches from left to right, taking the longest match found at each position and
+   * skipping later matches that overlap it.
    *
-   * Matches use original-input positions; inserted text is not scanned again.
+   * Each target contributes a non-overlapping scan. Regex alternatives and quantifiers follow
+   * native JavaScript rules. Matches use original-input positions. Inserted text is not scanned again.
    *
    * Replacement text is literal. Callbacks receive original-input coordinates with the normalised
    * input as `this`; their results use `String(value)`. No callback or conversion runs without a
@@ -872,8 +876,8 @@ declare namespace strings {
   ): string;
 
   /**
-   * Applies replacement rules from left to right, choosing the longest match at each position
-   * and then the earliest rule for equal spans.
+   * Applies replacement rules from left to right, taking the longest match found at each position
+   * and using the earliest rule for equal spans.
    *
    * Rules are validated and snapshotted before callbacks. Equal spans prefer the first rule; losing
    * callbacks are not called.
@@ -887,7 +891,8 @@ declare namespace strings {
    * are not coerced.
    * @param {readonly ReplacementRule[] | readonly CaptureReplacementRule[]} rules A dense array of
    * rules with own `target` and `replacement` fields. Targets are scalar literals or genuine
-   * regexes; unknown own rule fields are rejected.
+   * regexes. An explicit `undefined` replacement becomes `'undefined'` when selected. Unknown
+   * own rule fields are rejected.
    * @param {number | ReplacementOptions} [positionOrOptions] A position or options record. Defaults:
    * `fromIndex = 0` and `includeCaptures = false`. Unknown own keys are rejected.
    * @returns {string} The input with selected matches replaced; unchanged when no rule matches.
@@ -910,8 +915,8 @@ declare namespace strings {
   ): string;
 
   /**
-   * Applies replacement rules from left to right, choosing the longest match at each position
-   * and then the earliest rule for equal spans.
+   * Applies replacement rules from left to right, taking the longest match found at each position
+   * and using the earliest rule for equal spans.
    *
    * Rules are validated and snapshotted before callbacks. Equal spans prefer the first rule; losing
    * callbacks are not called.
@@ -925,7 +930,8 @@ declare namespace strings {
    * are not coerced.
    * @param {readonly ReplacementRule[] | readonly CaptureReplacementRule[]} rules A dense array of
    * rules with own `target` and `replacement` fields. Targets are scalar literals or genuine
-   * regexes; unknown own rule fields are rejected.
+   * regexes. An explicit `undefined` replacement becomes `'undefined'` when selected. Unknown
+   * own rule fields are rejected.
    * @param {number | ReplacementOptions} [positionOrOptions] A position or options record. Defaults:
    * `fromIndex = 0` and `includeCaptures = false`. Unknown own keys are rejected.
    * @returns {string} The input with selected matches replaced; unchanged when no rule matches.
@@ -1000,10 +1006,10 @@ declare namespace strings {
   function search(str: StringInput, target: SearchTarget, fromIndex?: number): Match | undefined;
 
   /**
-   * Returns all distinct literal or regular-expression matches in position order, including
-   * different overlapping spans.
+   * Returns matches in position order. Each target contributes a non-overlapping scan, and
+   * matches at the same span appear once.
    *
-   * Identical spans are deduplicated; ordering is by start, then longest first.
+   * Matches from separate targets can overlap. Ordering is by start, then longest first.
    *
    * @param {StringInput} str The primitive string or genuine boxed `String` to read. Other values
    * are not coerced.
@@ -1367,15 +1373,15 @@ declare namespace strings {
   function upperCase(value: string, options?: SupportedOptions<LocaleOptions>): string;
 
   /**
-   * Converts the first Unicode code point to uppercase, preserving the rest of the string.
+   * Uppercases the first Unicode code point. An explicit locale can also affect attached combining
+   * marks.
+   *
    * Inputs are not mutated. Only primitive strings are accepted; values are not coerced. Omitted
    * locale settings use locale-independent Unicode casing. Leading whitespace, punctuation and
-   * symbols are not skipped. An explicit locale includes attached combining marks in the
-   * first-character mapping.
+   * symbols are not skipped.
    * @param value A primitive string; values are not coerced.
    * @param [options] Explicit locale settings; omission uses locale-independent casing.
-   * @returns The text with its first code point uppercased, or `''` for empty input. Leading
-   * whitespace is not skipped.
+   * @returns The text after the initial uppercase mapping, or `''` for empty input.
    * @throws {TypeError} For non-string input, invalid options or unsupported option keys.
    * @throws {RangeError} For malformed locale tags.
    * Getter and proxy-trap errors propagate unchanged.

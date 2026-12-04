@@ -6,9 +6,9 @@ const { removeMatches } = require('./internal/edit');
 const { removeSingle } = require('./internal/stream-edit');
 
 /**
- * Removes every matched span, combining overlapping spans so each character is removed once.
+ * Removes the union of matched spans from a non-overlapping scan of each target.
  *
- * Removal uses the union of spans; zero-width matches remove no characters.
+ * Matches from separate targets can overlap. Zero-width matches remove no characters.
  *
  * @param {import('../index.js').StringInput} str The primitive string or genuine boxed `String` to read. Other values
  * are not coerced.

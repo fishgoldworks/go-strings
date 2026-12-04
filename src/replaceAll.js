@@ -7,10 +7,11 @@ const { isPrimitiveReplacement, replaceSingle } = require('./internal/stream-edi
 const replacementOptions = require('./internal/replacement-options');
 
 /**
- * Replaces matches from left to right, preferring the longest match at each position and skipping
- * overlaps.
+ * Replaces matches from left to right, taking the longest match found at each position and
+ * skipping later matches that overlap it.
  *
- * Matches use original-input positions; inserted text is not scanned again.
+ * Each target contributes a non-overlapping scan. Regex alternatives and quantifiers follow
+ * native JavaScript rules. Matches use original-input positions. Inserted text is not scanned again.
  *
  * Replacement text is literal. Callbacks receive original-input coordinates with the normalised
  * input as `this`; their results use `String(value)`. No callback or conversion runs without a

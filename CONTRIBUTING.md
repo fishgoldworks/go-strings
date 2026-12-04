@@ -35,7 +35,7 @@ The additional native ESM checks use Playwright Chromium by default; set `CHROMI
 
 `npm run test:tree-shaking` performs a real esbuild integration check for root/direct imports, unused-helper exclusion and executable browser-targeted output. The esbuild version in [the package manifest](package.json) is a pinned development dependency installed by `npm ci`. Both standard gates check an installation of the exact candidate tarball; `--package /path/to/installed/go-strings` selects an existing installation for a focused check. Missing tooling or a missing selected package fails. `npm run test:differential -- --baseline /path/to/previous/go-strings` requires an independently preserved compatible baseline and is also a separate check.
 
-The npm package contains runtime modules, declarations, metadata, README, full API reference, changelog, migration notes and licence. Other maintainer documentation, tests, fixtures, scripts and benchmarks stay in the source repository. See [Migration notes](MIGRATION.md) before adopting the repaired API.
+The npm package contains runtime modules, declarations, metadata, README, full API reference, changelog and licence. Other maintainer documentation, tests, fixtures, scripts and benchmarks stay in the source repository.
 
 ## Local tarball installation
 
@@ -58,6 +58,8 @@ On Windows, the two build tests that create file symlinks require Developer Mode
 ## Documentation and format ownership
 
 Edit `scripts/README.template.md` for overview prose and `scripts/API.template.md` for detailed entries, then run `npm run docs`. Maintain runtime code in `src/`, fixtures in `test/fixtures/`, benchmark workloads in `benchmarks/` and tooling in `scripts/`.
+
+When changing the pinned Unicode fallback tooling, refresh `THIRD-PARTY-NOTICES.md` from `scripts/compile-casing-runtime.js` and rebuild. The build checks that the source notice matches the notice shipped with the fallback data.
 
 Keep the maintained `scripts/lib/check-library-readme.cjs` copy identical to `Projects/Instructions/check-library-readme.cjs` when refreshing shared guidance. `test:docs` checks the source repository, template and generated README. `test:package` checks the README and ownership metadata installed from the candidate, alongside the library's inventory, import, licence, declaration and executable-example checks.
 
@@ -110,6 +112,10 @@ expression, a single-binding variable statement, or a return statement. String,
 template, regex and block-comment text containing that marker is not an annotation.
 The checker preserves return values, evaluates the original expression once per
 execution, and composes nested annotations without discarding inner checks.
+
+Use local Prettier ignore markers on example fences to preserve the shared
+column for related result annotations. Use an ignore range when the browser
+example marker and its fence need to stay together.
 
 Every annotation must execute at least once before the example's completion marker.
 Repeated execution checks every result, but counts as one covered annotation; it

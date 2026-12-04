@@ -2,20 +2,28 @@
   "name": "go-strings",
   "version": "1.0.0",
   "private": true,
-  "description": "Search and edit strings, measure their length and convert their case.",
+  "description": "JavaScript utilities for string search, editing, length measurement and case conversion.",
   "license": "MIT",
   "author": {
     "name": "fishgoldworks",
     "url": "https://github.com/fishgoldworks"
   },
   "keywords": [
-    "string",
-    "utilities",
+    "string utilities",
+    "string search",
+    "substring count",
+    "find and replace",
+    "split string",
+    "escape regex",
+    "truncate string",
+    "grapheme clusters",
     "case conversion",
+    "case detection",
     "camel case",
+    "pascal case",
     "snake case",
     "kebab case",
-    "unicode"
+    "title case"
   ],
   "homepage": "https://github.com/fishgoldworks/go-strings",
   "repository": {
