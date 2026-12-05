@@ -2,7 +2,7 @@
   "name": "go-strings",
   "version": "1.0.0",
   "private": true,
-  "description": "JavaScript utilities for searching and editing strings, measuring text length and converting case.",
+  "description": "String utilities for search, editing, length and case conversion.",
   "license": "MIT",
   "author": {
     "name": "fishgoldworks",
