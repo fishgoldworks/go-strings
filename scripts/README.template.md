@@ -10,7 +10,7 @@
 - **Version:** [{{VERSION}}](CHANGELOG.md)
 - **Licence:** [MIT](LICENSE.md)
 
-Find, replace or remove text using literal strings or regular expressions. Split text at a delimiter and convert labels or identifiers between naming styles. Count grapheme clusters or choose grapheme mode to shorten text without splitting joined emoji or letters with combining marks.
+Find, replace or remove text using literal strings or regular expressions, and insert text or edit a range. Split a string at the first or last match and convert text to common case styles such as `camelCase`, `snake_case` or `kebab-case`. Count grapheme clusters or choose grapheme mode to shorten text without splitting joined emoji or letters with combining marks.
 
 No runtime dependencies. TypeScript declarations included.
 
