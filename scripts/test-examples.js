@@ -315,6 +315,7 @@ function browserPrograms(directory = root) {
           /import (\{[^}]+\}) from (['"])([^'"]+)\2;/g,
           (_, binding, quote, specifier) => {
             const packagePath = specifier.replace(/^(?:\/vendor\/go-strings|\.)(?=\/)/, '');
+
             return 'const ' + binding + ' = await load(' + JSON.stringify(packagePath) + ');';
           }
         );
