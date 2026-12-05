@@ -10,12 +10,13 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        node: ['22.16.0', '24']
+        node: ['22.16.0', 'contributor']
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: ${{ matrix.node }}
+          node-version: ${{ matrix.node != 'contributor' && matrix.node || '' }}
+          node-version-file: ${{ matrix.node == 'contributor' && '.nvmrc' || '' }}
           cache: npm
       - run: npm ci
       - run: npm run verify
@@ -27,10 +28,10 @@ jobs:
     outputs:
       sha256: ${{ steps.archive.outputs.sha256 }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: '24'
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - name: Build and pack one consumer candidate
@@ -50,7 +51,7 @@ jobs:
         env:
           EXPECTED_CANDIDATE_SHA256: ${{ steps.archive.outputs.sha256 }}
         run: node scripts/check-ci-candidate.js "$EXPECTED_CANDIDATE_SHA256"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: consumer-package
           path: ${{ steps.archive.outputs.archive }}
@@ -74,19 +75,19 @@ jobs:
           - { node: '16.0.0', esm: '--esm' }
           - { node: '24', esm: '--esm' }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: consumer-package
           path: artifacts
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: ${{ matrix.node }}
       - name: Save consumer runtime path
         run: echo "CONSUMER_NODE=$(command -v node)" >> "$GITHUB_ENV"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: '24'
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - id: archive
@@ -107,14 +108,14 @@ jobs:
       matrix:
         typescript: ['4.8.4', '5.0.2', '5.8.3']
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: consumer-package
           path: artifacts
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: '24'
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - id: archive

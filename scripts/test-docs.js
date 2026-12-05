@@ -134,8 +134,8 @@ test('constant references require accurate member values and checked examples', 
       '',
       '| Member | Description | Example |',
       '| --- | --- | --- |',
-      '| `CASES.LOWER` | Lowercase | `hello world` |',
-      '| `CASES.MIXED` | Mixed case (detection) | `hello_World` |'
+      '| [`CASES.LOWER`](docs/API.md#cases-lower) | Lowercase | `hello world` |',
+      '| [`CASES.MIXED`](docs/API.md#cases-mixed) | Mixed case (detection) | `hello_World` |'
     ].join('\n')
   );
   assert.throws(() => render.summary(documented.replace(/^\| .*?`CASES.LOWER`.*\n/m, ''), api), /constant member/i);
@@ -220,7 +220,7 @@ test('both documents are generated and checked without writes, including cross-d
     fs.writeFileSync(path.join(root, 'scripts/API.template.md'), reference);
     fs.writeFileSync(
       path.join(root, 'scripts/README.template.md'),
-      '# Fixture\n\n{{VERSION}} {{NODE_ENGINE}} {{API_COUNT}}\n\n## Contents\n\n{{TOC}}\n\n## API summary\n\n{{API_SUMMARY}}\n\n## Usage\n\nKeep authored prose.\n'
+      '# Fixture\n\n{{VERSION}} {{NODE_ENGINE}} {{NODE_MIN_VERSION}} {{API_COUNT}}\n\n## Contents\n\n{{TOC}}\n\n## API summary\n\n{{API_SUMMARY}}\n\n## Usage\n\nKeep authored prose.\n'
     );
     const run = (...args) => spawnSync(process.execPath, ['scripts/docs.js', ...args], { cwd: root, encoding: 'utf8' });
     const generated = run();
@@ -229,7 +229,7 @@ test('both documents are generated and checked without writes, including cross-d
     const file = path.join(root, 'README.md'),
       expected = fs.readFileSync(file, 'utf8');
 
-    assert.match(expected, /8\.2\.1 >=8\.0\.0 1/);
+    assert.match(expected, /8\.2\.1 >=8\.0\.0 8\.0\.0 1/);
     assert.match(expected, /docs\/API\.md#examplevalue/);
     assert.match(expected, /\[Usage\]\(#usage\)/);
     assert.match(expected, /Keep authored prose/);
@@ -357,8 +357,10 @@ test('documented result instrumentation checks values, errors and multiline call
   }
 
   assert.ok(
-    browserPrograms(root).some((program) => program.assertions > 0),
-    'Browser examples have checked results'
+    browserPrograms(root).some(
+      (program) => program.assertions > 0 && program.code.includes('await load("/esm/index.mjs")')
+    ),
+    'The native browser example resolves the packaged entry and has checked results'
   );
 });
 

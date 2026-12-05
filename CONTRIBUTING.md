@@ -1,5 +1,7 @@
 # Contributing
 
+Use the primary contributor version pinned in [`.nvmrc`](.nvmrc). CI also checks Node.js 22.16.0.
+
 Use Node.js 22.16.0 or newer and run `npm ci` before full verification. CommonJS consumers need Node.js 8.0.0 or newer; native ESM support starts at Node.js 12.17+ in the 12.x line and 13.7+. The configured CI matrix is not evidence that those hosts have run for this candidate. The TypeScript version pinned in `package.json` is used for declaration checks and ESM declaration generation. The main test suite and coverage validate documentation structure and annotation syntax, so they still require the pinned TypeScript development dependency. Executable documentation examples run in `test:docs` and installed-package verification, not inside the runtime suite's per-file deadline. The installed library itself has no runtime dependencies.
 
 | Command                  | Responsibility                                                                                                                |

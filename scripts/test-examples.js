@@ -313,8 +313,10 @@ function browserPrograms(directory = root) {
         const checked = instrument(source);
         const code = checked.code.replace(
           /import (\{[^}]+\}) from (['"])([^'"]+)\2;/g,
-          (_, binding, quote, specifier) =>
-            'const ' + binding + ' = await load(' + JSON.stringify(specifier.replace('/vendor/go-strings', '')) + ');'
+          (_, binding, quote, specifier) => {
+            const packagePath = specifier.replace(/^(?:\/vendor\/go-strings|\.)(?=\/)/, '');
+            return 'const ' + binding + ' = await load(' + JSON.stringify(packagePath) + ');';
+          }
         );
 
         assert.doesNotMatch(code, /\bimport /, 'Handle all browser example imports');

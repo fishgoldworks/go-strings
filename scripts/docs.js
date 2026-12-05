@@ -141,7 +141,9 @@ function summary(reference, api) {
         assert.ok(description, 'Document constant member description: ' + member);
         assert.ok(example && cells.length === 3 && cells[2] === '', 'Document constant member example: ' + member);
         rows.set(member, literal);
-        memberRows.push('| ' + q + member + q + ' | ' + description + ' | ' + example + ' |');
+        memberRows.push(
+          '| [' + q + member + q + '](docs/API.md#' + anchor + ') | ' + description + ' | ' + example + ' |'
+        );
       }
 
       for (const [key, value] of Object.entries(api[name])) {
@@ -183,6 +185,12 @@ function render(template, metadata, api, reference) {
     NAME: metadata.name,
     LICENSE: metadata.license,
     NODE_ENGINE: consumerEngines.node,
+    NODE_MIN_VERSION: /^>=(\d+(?:\.\d+){0,2})$/
+      .exec(consumerEngines.node)?.[1]
+      .split('.')
+      .concat(['0', '0'])
+      .slice(0, 3)
+      .join('.'),
     API_COUNT: String(Object.keys(api).length),
     TYPESCRIPT_VERSION: metadata.devDependencies.typescript,
     CALLABLE_COUNT: String(Object.values(api).filter((value) => typeof value === 'function').length),

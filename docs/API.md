@@ -777,12 +777,12 @@ Replaces the first literal or regular-expression match with a literal value or s
 
 **Parameters**
 
-| Parameter            | Type                            | Default     | Description                                                                                                                                                                                                                                                        |
-| -------------------- | ------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `str`                | [`StringInput`](#stringinput)   | —           | The primitive string or genuine boxed `String` to read. Other values are not coerced.                                                                                                                                                                              |
-| `target`             | [`SearchTarget`](#searchtarget) | —           | A literal string or genuine `RegExp`; arrays are not accepted.                                                                                                                                                                                                     |
-| `replacement`        | `unknown`                       | —           | A non-function value converted with `String(value)`, or a synchronous callback. Default arguments: `(match, index, input)`; `includeCaptures: true` adds metadata. See [Replacement callbacks](#replacement-values-and-callbacks) for runtime and typed contracts. |
-| `positionOrOptions?` | `number \| ReplacementOptions`  | `undefined` | A position or options record. Defaults: `fromIndex = 0` and `includeCaptures = false`. Unknown own keys are rejected.                                                                                                                                              |
+| Parameter            | Type                                                    | Default     | Description                                                                                                                                                                                                                                                        |
+| -------------------- | ------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `str`                | [`StringInput`](#stringinput)                           | —           | The primitive string or genuine boxed `String` to read. Other values are not coerced.                                                                                                                                                                              |
+| `target`             | [`SearchTarget`](#searchtarget)                         | —           | A literal string or genuine `RegExp`; arrays are not accepted.                                                                                                                                                                                                     |
+| `replacement`        | `unknown`                                               | —           | A non-function value converted with `String(value)`, or a synchronous callback. Default arguments: `(match, index, input)`; `includeCaptures: true` adds metadata. See [Replacement callbacks](#replacement-values-and-callbacks) for runtime and typed contracts. |
+| `positionOrOptions?` | `number` or [`ReplacementOptions`](#replacementoptions) | `undefined` | A position or options record. Defaults: `fromIndex = 0` and `includeCaptures = false`. Unknown own keys are rejected.                                                                                                                                              |
 
 **Returns:** `string` — The input with that match replaced; unchanged when no match exists.
 
@@ -818,12 +818,12 @@ Replaces matches from left to right, taking the longest match found at each posi
 
 **Parameters**
 
-| Parameter            | Type                              | Default     | Description                                                                                                                                                                                                                                                        |
-| -------------------- | --------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `str`                | [`StringInput`](#stringinput)     | —           | The primitive string or genuine boxed `String` to read. Other values are not coerced.                                                                                                                                                                              |
-| `targets`            | [`SearchTargets`](#searchtargets) | —           | A literal string, genuine `RegExp`, or dense array of these targets. An empty array selects no matches.                                                                                                                                                            |
-| `replacement`        | `unknown`                         | —           | A non-function value converted with `String(value)`, or a synchronous callback. Default arguments: `(match, index, input)`; `includeCaptures: true` adds metadata. See [Replacement callbacks](#replacement-values-and-callbacks) for runtime and typed contracts. |
-| `positionOrOptions?` | `number \| ReplacementOptions`    | `undefined` | A position or options record. Defaults: `fromIndex = 0` and `includeCaptures = false`. Unknown own keys are rejected.                                                                                                                                              |
+| Parameter            | Type                                                    | Default     | Description                                                                                                                                                                                                                                                        |
+| -------------------- | ------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `str`                | [`StringInput`](#stringinput)                           | —           | The primitive string or genuine boxed `String` to read. Other values are not coerced.                                                                                                                                                                              |
+| `targets`            | [`SearchTargets`](#searchtargets)                       | —           | A literal string, genuine `RegExp`, or dense array of these targets. An empty array selects no matches.                                                                                                                                                            |
+| `replacement`        | `unknown`                                               | —           | A non-function value converted with `String(value)`, or a synchronous callback. Default arguments: `(match, index, input)`; `includeCaptures: true` adds metadata. See [Replacement callbacks](#replacement-values-and-callbacks) for runtime and typed contracts. |
+| `positionOrOptions?` | `number` or [`ReplacementOptions`](#replacementoptions) | `undefined` | A position or options record. Defaults: `fromIndex = 0` and `includeCaptures = false`. Unknown own keys are rejected.                                                                                                                                              |
 
 **Returns:** `string` — The input with selected matches replaced; unchanged when no match exists.
 
@@ -865,12 +865,12 @@ Replaces the last eligible literal or regular-expression match with a literal va
 
 **Parameters**
 
-| Parameter            | Type                            | Default     | Description                                                                                                                                                                                                                                                        |
-| -------------------- | ------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `str`                | [`StringInput`](#stringinput)   | —           | The primitive string or genuine boxed `String` to read. Other values are not coerced.                                                                                                                                                                              |
-| `target`             | [`SearchTarget`](#searchtarget) | —           | A literal string or genuine `RegExp`; arrays are not accepted.                                                                                                                                                                                                     |
-| `replacement`        | `unknown`                       | —           | A non-function value converted with `String(value)`, or a synchronous callback. Default arguments: `(match, index, input)`; `includeCaptures: true` adds metadata. See [Replacement callbacks](#replacement-values-and-callbacks) for runtime and typed contracts. |
-| `positionOrOptions?` | `number \| ReplacementOptions`  | `undefined` | A position or options record. Defaults: `fromIndex = str.length` and `includeCaptures = false`. Unknown own keys are rejected.                                                                                                                                     |
+| Parameter            | Type                                                    | Default     | Description                                                                                                                                                                                                                                                        |
+| -------------------- | ------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `str`                | [`StringInput`](#stringinput)                           | —           | The primitive string or genuine boxed `String` to read. Other values are not coerced.                                                                                                                                                                              |
+| `target`             | [`SearchTarget`](#searchtarget)                         | —           | A literal string or genuine `RegExp`; arrays are not accepted.                                                                                                                                                                                                     |
+| `replacement`        | `unknown`                                               | —           | A non-function value converted with `String(value)`, or a synchronous callback. Default arguments: `(match, index, input)`; `includeCaptures: true` adds metadata. See [Replacement callbacks](#replacement-values-and-callbacks) for runtime and typed contracts. |
+| `positionOrOptions?` | `number` or [`ReplacementOptions`](#replacementoptions) | `undefined` | A position or options record. Defaults: `fromIndex = str.length` and `includeCaptures = false`. Unknown own keys are rejected.                                                                                                                                     |
 
 **Returns:** `string` — The input with that match replaced; unchanged when no match exists.
 
@@ -950,11 +950,11 @@ Applies replacement rules from left to right, taking the longest match found at 
 
 **Parameters**
 
-| Parameter            | Type                                                              | Default     | Description                                                                                                                                              |
-| -------------------- | ----------------------------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `str`                | [`StringInput`](#stringinput)                                     | —           | The primitive string or genuine boxed `String` to read. Other values are not coerced.                                                                    |
-| `rules`              | `readonly ReplacementRule[] \| readonly CaptureReplacementRule[]` | —           | A dense array of rules with own `target` and `replacement` fields. Targets are scalar literals or genuine regexes; unknown own rule fields are rejected. |
-| `positionOrOptions?` | `number \| ReplacementOptions`                                    | `undefined` | A position or options record. Defaults: `fromIndex = 0` and `includeCaptures = false`. Unknown own keys are rejected.                                    |
+| Parameter            | Type                                                                                                                 | Default     | Description                                                                                                                                              |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `str`                | [`StringInput`](#stringinput)                                                                                        | —           | The primitive string or genuine boxed `String` to read. Other values are not coerced.                                                                    |
+| `rules`              | [`readonly ReplacementRule[]`](#replacementruler) or [`readonly CaptureReplacementRule[]`](#capturereplacementruler) | —           | A dense array of rules with own `target` and `replacement` fields. Targets are scalar literals or genuine regexes; unknown own rule fields are rejected. |
+| `positionOrOptions?` | `number` or [`ReplacementOptions`](#replacementoptions)                                                              | `undefined` | A position or options record. Defaults: `fromIndex = 0` and `includeCaptures = false`. Unknown own keys are rejected.                                    |
 
 **Returns:** `string` — The input with selected matches replaced; unchanged when no rule matches.
 
@@ -1097,11 +1097,11 @@ Shortens a string to a total length limit, including an optional suffix, without
 
 **Parameters**
 
-| Parameter                    | Type                          | Description                                                                                      |
-| ---------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------ |
-| `str`                        | [`StringInput`](#stringinput) | The primitive string or genuine boxed `String` to read. Other values are not coerced.            |
-| `maxLength`                  | `number`                      | A nonnegative safe-integer total limit, including any suffix.                                    |
-| `optionsOrAvoidSlicingWord?` | `boolean \| TruncateOptions`  | An options record or legacy `avoidSlicingWord` boolean. Omission uses the option defaults below. |
+| Parameter                    | Type                                               | Description                                                                                      |
+| ---------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `str`                        | [`StringInput`](#stringinput)                      | The primitive string or genuine boxed `String` to read. Other values are not coerced.            |
+| `maxLength`                  | `number`                                           | A nonnegative safe-integer total limit, including any suffix.                                    |
+| `optionsOrAvoidSlicingWord?` | `boolean` or [`TruncateOptions`](#truncateoptions) | An options record or legacy `avoidSlicingWord` boolean. Omission uses the option defaults below. |
 
 **Options**
 
@@ -1754,7 +1754,7 @@ Detection is a heuristic with documented precedence, not strict identifier valid
 
 **Returns:** `DetectedCase | null` — A case name other than `'no'`, or `null` when no cased words are found. Ambiguous patterns return `'mixed'`.
 
-**Errors:** `TypeError` for non-string input. Empty or uncased text returns `null`; mixed casing returns [`CASES.MIXED`](#cases).
+**Errors:** `TypeError` for non-string input. Empty or uncased text returns `null`; mixed casing returns [`CASES.MIXED`](#cases-mixed).
 
 **Examples**
 
@@ -1782,13 +1782,13 @@ Detection is a heuristic for the case patterns below. It ignores outer punctuati
 Precedence:
 
 1. No recognised words with Unicode lowercase, uppercase, or titlecase letter properties: `null`.
-2. Homogeneous internal underscore runs: `SNAKE` for lowercase words, `UPPER_SNAKE` for uppercase words, otherwise `MIXED`. Homogeneous hyphen runs: `KEBAB` for lowercase words or `TITLE_KEBAB` for capitalised words, otherwise `MIXED`. Combining these naming separators with another internal separator produces `MIXED`.
-3. All cased words are lowercase or uppercase: `LOWER` or `UPPER`.
-4. A single joined word with recognised capitalisation transitions: `CAMEL` or `PASCAL`.
-5. All cased words are capitalised: `TITLE`. Otherwise, a capitalised first cased word followed only by lowercase cased words: `SENTENCE`.
-6. Anything else with cased words: `MIXED`.
+2. Homogeneous internal underscore runs: [`SNAKE`](#cases-snake) for lowercase words, [`UPPER_SNAKE`](#cases-upper-snake) for uppercase words, otherwise [`MIXED`](#cases-mixed). Homogeneous hyphen runs: [`KEBAB`](#cases-kebab) for lowercase words or [`TITLE_KEBAB`](#cases-title-kebab) for capitalised words, otherwise [`MIXED`](#cases-mixed). Combining these naming separators with another internal separator produces [`MIXED`](#cases-mixed).
+3. All cased words are lowercase or uppercase: [`LOWER`](#cases-lower) or [`UPPER`](#cases-upper).
+4. A single joined word with recognised capitalisation transitions: [`CAMEL`](#cases-camel) or [`PASCAL`](#cases-pascal).
+5. All cased words are capitalised: [`TITLE`](#cases-title). Otherwise, a capitalised first cased word followed only by lowercase cased words: [`SENTENCE`](#cases-sentence).
+6. Anything else with cased words: [`MIXED`](#cases-mixed).
 
-Thus `hello` is `LOWER`, `HELLO` is `UPPER`, and `Hello` is `TITLE`, not `CAMEL`, `UPPER_SNAKE`, or `PASCAL`. Uppercase kebab (`HELLO-WORLD`) and title snake (`Hello_World`) have no dedicated constants and are `MIXED`. A standalone Unicode titlecase letter such as `ǅ` is `TITLE`, not `UPPER`.
+Thus `hello` is [`LOWER`](#cases-lower), `HELLO` is [`UPPER`](#cases-upper), and `Hello` is [`TITLE`](#cases-title), not [`CAMEL`](#cases-camel), [`UPPER_SNAKE`](#cases-upper-snake), or [`PASCAL`](#cases-pascal). Uppercase kebab (`HELLO-WORLD`) and title snake (`Hello_World`) have no dedicated constants and are [`MIXED`](#cases-mixed). A standalone Unicode titlecase letter such as `ǅ` is [`TITLE`](#cases-title), not [`UPPER`](#cases-upper).
 
 **Notes:** Every relevant word is checked before returning a classification.
 
@@ -1798,7 +1798,7 @@ Thus `hello` is `LOWER`, `HELLO` is `UPPER`, and `Hello` is `TITLE`, not `CAMEL`
 
 Converts text to the requested case.
 
-Word targets accept strings or string fragments. [`CASES.LOWER`](#cases), [`CASES.UPPER`](#cases) and [`CASES.SENTENCE`](#cases) require primitive strings. Options follow the selected converter; [`CASES.MIXED`](#cases) is not a conversion target. Inputs are not mutated.
+Word targets accept strings or string fragments. [`CASES.LOWER`](#cases-lower), [`CASES.UPPER`](#cases-upper) and [`CASES.SENTENCE`](#cases-sentence) require primitive strings. Options follow the selected converter; [`CASES.MIXED`](#cases-mixed) is not a conversion target. Inputs are not mutated.
 
 **Parameters**
 
@@ -1806,7 +1806,7 @@ Word targets accept strings or string fragments. [`CASES.LOWER`](#cases), [`CASE
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
 | `value` | [`CaseInput`](#caseinput) | — | A primitive string or ordered, dense array of string fragments. Fragments are split using the same rules as strings. Text targets require a string. |
-| `targetCase` | [`TargetCase`](#targetcase) | — | A conversion target from [`CASES`](#cases); [`CASES.MIXED`](#cases) is excluded. |
+| `targetCase` | [`TargetCase`](#targetcase) | — | A conversion target from [`CASES`](#cases); [`CASES.MIXED`](#cases-mixed) is excluded. |
 | `options?` | [`LocaleOptions`](#localeoptions), [`SentenceOptions`](#sentenceoptions), [`WordOptions`](#wordoptions), [`AcronymOptions`](#acronymoptions) or [`CaseName`](#casename) | `undefined` | Options accepted by the selected target. For text targets, a valid source-case string uses the converter’s defaults. See [option defaults](#options-and-boundary-rules). |
 
 **Returns:** `string` — The selected converter’s result, using its input, option and formatting rules.
@@ -1836,7 +1836,7 @@ convertCase('I', CASES.LOWER, { locale: 'tr' });                 // => 'ı'
 
 For a text target, the dispatcher validates the source-case string and uses the converter’s defaults. It forwards options objects to the selected converter, which rejects unsupported flags. The dispatcher validates the target case first.
 
-**Notes:** `NO` and other word targets accept strings or string fragments. `LOWER`, `UPPER`, and `SENTENCE` require strings. `MIXED` is never a conversion target.
+**Notes:** [`NO`](#cases-no) and other word targets accept strings or string fragments. [`LOWER`](#cases-lower), [`UPPER`](#cases-upper), and [`SENTENCE`](#cases-sentence) require strings. [`MIXED`](#cases-mixed) is never a conversion target.
 
 ## Constants
 
@@ -1844,7 +1844,7 @@ For a text target, the dispatcher validates the source-case string and uses the 
 
 Frozen object of case names for conversion and detection.
 
-**Type:** the read-only literal object exported as [`CASES`](#cases).
+**Type:** the read-only literal object exported as `CASES`.
 
 **Value:** Frozen case-name strings; all members and their values are listed below.
 
@@ -1864,7 +1864,7 @@ Frozen object of case names for conversion and detection.
 | <a name="cases-sentence"></a>`CASES.SENTENCE` | `'sentence'` | Sentence case | `Hello world` |
 | <a name="cases-mixed"></a>`CASES.MIXED` | `'mixed'` | Mixed case (detection) | `hello_World` |
 
-`CASES.NO` is a conversion target. For ordinary no-case output, [`caseOf`](#caseofvalue) returns `CASES.LOWER`. `CASES.MIXED` is a detection result. Every member can be passed as a [source-case string](#source-case-strings). The CommonJS export object itself is mutable.
+[`CASES.NO`](#cases-no) is a conversion target. For ordinary no-case output, [`caseOf`](#caseofvalue) returns [`CASES.LOWER`](#cases-lower). [`CASES.MIXED`](#cases-mixed) is a detection result. Every member can be passed as a [source-case string](#source-case-strings). The CommonJS export object itself is mutable.
 
 **Examples**
 
@@ -2094,9 +2094,9 @@ Case mapping can expand characters and is not reversible. Words include Unicode 
 
 Word converters and [`convertCase`](#convertcasevalue-targetcase-options) accept a value from [`CASES`](#cases) in place of the options object. For word conversions, this controls whether changes in capitalisation create word boundaries. The function checks that the supplied case name is valid. It accepts any supported input regardless of its casing.
 
-Omitting the options or passing `CASES.CAMEL`, `CASES.PASCAL` or `CASES.MIXED` uses `splitCase: true`. Other case names use `splitCase: false`. Number splitting stays off, punctuation is preserved, and locale and acronym settings keep their defaults. Use an options object with `splitCase` to set this behaviour directly or combine it with other options.
+Omitting the options or passing [`CASES.CAMEL`](#cases-camel), [`CASES.PASCAL`](#cases-pascal) or [`CASES.MIXED`](#cases-mixed) uses `splitCase: true`. Other case names use `splitCase: false`. Number splitting stays off, punctuation is preserved, and locale and acronym settings keep their defaults. Use an options object with `splitCase` to set this behaviour directly or combine it with other options.
 
-For `CASES.LOWER`, `CASES.UPPER` and `CASES.SENTENCE` targets, `convertCase` validates the supplied source-case string and uses the selected converter's defaults.
+For [`CASES.LOWER`](#cases-lower), [`CASES.UPPER`](#cases-upper) and [`CASES.SENTENCE`](#cases-sentence) targets, [`convertCase`](#convertcasevalue-targetcase-options) validates the supplied source-case string and uses the selected converter's defaults.
 
 <!-- prettier-ignore -->
 ```javascript
@@ -2197,7 +2197,7 @@ convertCase('hello', CASES.MIXED);           // => throws RangeError
 convertCase(['hello'], CASES.LOWER);         // => throws TypeError
 ```
 
-Ordinary empty input is valid. Uncased/empty detection returns `null`; mixed casing returns [`CASES.MIXED`](#cases), not an exception.
+Ordinary empty input is valid. Uncased/empty detection returns `null`; mixed casing returns [`CASES.MIXED`](#cases-mixed), not an exception.
 
 ## Casing performance
 
@@ -2346,7 +2346,7 @@ The [`replace`](#replacestr-target-replacement-positionoroptions), [`replaceAll`
 
 ## Casing TypeScript contracts
 
-Root declarations include input/case types, [`DetectedCase`](#detectedcase), [`SplitOptions`](#splitoptions), [`LocaleOptions`](#localeoptions), [`WordOptions`](#wordoptions), [`AcronymOptions`](#acronymoptions), and the discriminated [`SentenceOptions`](#sentenceoptions). Target-specific dispatcher overloads check input and option combinations. Sentence configurations retain weak-type checks for primitives and unrelated values with no supported settings, including ordinary arrays and callables. Use a unary wrapper such as `values.map(value => sentenceCase(value))` to pass only the value to `sentenceCase`.
+Root declarations include input/case types, [`DetectedCase`](#detectedcase), [`SplitOptions`](#splitoptions), [`LocaleOptions`](#localeoptions), [`WordOptions`](#wordoptions), [`AcronymOptions`](#acronymoptions), and the discriminated [`SentenceOptions`](#sentenceoptions). Target-specific dispatcher overloads check input and option combinations. Sentence configurations retain weak-type checks for primitives and unrelated values with no supported settings, including ordinary arrays and callables. Use a unary wrapper such as `values.map(value => sentenceCase(value))` to pass only the value to [`sentenceCase`](#sentencecasevalue-options).
 
 TypeScript checks known casing flags even on named options variables. Supported optional fields accept explicit `undefined` under either setting of `exactOptionalPropertyTypes` and use the default at runtime. With that setting off, TypeScript can also accept `undefined` for an unsupported flag declared as `?: never`. Runtime validation rejects unsupported own keys, including those set to `undefined`.
 
@@ -2440,4 +2440,4 @@ Union of known casing option keys, including the `splitWords` option.
 
 Type constraint forbidding known casing flags outside the selected options profile.
 
-The declaration helper [`SupportedOptions<T>`](#supportedoptionst) marks known flags from other option profiles as `?: never`. The [`convertCase`](#convertcasevalue-targetcase-options) overloads distinguish acronym-capable word targets, other word targets, sentence mode and the general string-input/locale-only form.
+The declaration helper `SupportedOptions<T>` marks known flags from other option profiles as `?: never`. The [`convertCase`](#convertcasevalue-targetcase-options) overloads distinguish acronym-capable word targets, other word targets, sentence mode and the general string-input/locale-only form.
